@@ -66,7 +66,8 @@ node tests/e2e/lab.e2e.mjs   # Discovery Lab: doors, dwell, card, layers, keyboa
 Copy the contents of `site/` to any static HTTPS host (Caddy, Nginx, GitHub Pages, Netlify). Nothing to compile.
 For your own server, [`server/caddy/Caddyfile`](server/caddy/Caddyfile) adds the security headers (CSP, HSTS,
 camera-only Permissions-Policy), blocks private files and proxies the optional narrator voice
-([`server/narrador/`](server/narrador/)).
+([`server/narrador/`](server/narrador/)). [`server/deploy/publish.sh`](server/deploy/publish.sh) installs a checkout
+on a Debian + Caddy server with a full backup first and an automatic rollback if any check fails.
 
 ## Add a game
 
