@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Jacaré das Letras</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#16301f;--accent:#e8552a;--sun:#ffd23f;--leaf:#2f8f3a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#16301f;color:#fff;font:17px/1.4 "Baloo 2",system-ui,sans-serif;touch-action:none;user-select:none}
+canvas#g{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;top:10px;right:128px;display:flex;gap:8px;align-items:center;pointer-events:none;font-weight:800;font-size:clamp(18px,3vw,30px);text-shadow:0 2px 0 #0006}
+#hud .pill{background:#16301fcc;border-radius:999px;padding:2px 16px}
+#cam{position:fixed;right:10px;top:66px;width:clamp(110px,18vw,220px);border-radius:14px;border:3px solid #fff;background:#000;display:none}
+#cam.show{display:block}
+#msg{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-weight:800;font-size:clamp(30px,7vw,80px);line-height:1.1;text-align:center;pointer-events:none;text-shadow:0 4px 0 #0008;white-space:pre}
+.panel{position:fixed;inset:0;display:grid;place-items:center;background:#16301fd9;padding:16px;overflow:auto}
+.panel[hidden]{display:none}
+.card{background:#f4fbe9;color:var(--ink);border-radius:24px;padding:22px 24px;max-width:600px;width:100%;box-shadow:0 10px 0 #0005}
+.card h1{font-size:clamp(34px,7vw,52px);line-height:1.05;margin:0;color:var(--leaf)}
+.card .sub{margin:0 0 8px;font-weight:800;color:#4a6b3a}
+.card p{margin:6px 0}
+.card ol{margin:6px 0;padding-left:22px}
+button{font:inherit;font-weight:800;font-size:19px;border:0;border-radius:16px;padding:12px 20px;min-height:48px;cursor:pointer;background:var(--accent);color:#fff;box-shadow:0 4px 0 #a83716}
+button.alt,button.mode{background:#dfeccd;color:var(--ink);box-shadow:0 4px 0 #b3c79a}
+button.mode[aria-checked=true]{background:var(--ink);color:#fff;box-shadow:0 4px 0 #000}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+label{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:16px}
+select,input[type=range]{font:inherit;font-size:16px;flex:1}
+textarea{font:inherit;font-size:16px;width:100%;min-height:64px;border-radius:12px;border:2px solid #b3c79a;padding:8px}
+details{margin-top:10px}
+summary{cursor:pointer;font-weight:800}
+#status{font-size:15px;color:#4a5a4a;min-height:1.4em}
+#gear,#pauseB{position:fixed;top:10px;right:12px;width:48px;height:48px;padding:0;border-radius:50%;font-size:24px;display:none}
+#pauseB{right:68px}
+a.back{color:var(--leaf);font-weight:800}
+a.who{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;background:#fff;border-radius:20px;padding:4px 14px 4px 4px;margin:0 0 8px;box-shadow:0 3px 0 #0002;width:max-content;max-width:100%}
+a.who canvas{width:64px;height:64px;flex:none}
+a.who span{display:flex;flex-direction:column;line-height:1.1}
+a.who b{font-size:22px}
+a.who small{font-size:15px;color:#4a6b3a;font-weight:800}
+.home{position:fixed;top:10px;left:12px;z-index:30;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:26px;line-height:1;text-decoration:none;background:#fff;color:var(--ink);box-shadow:0 4px 0 #0005}
+.home:active{transform:translateY(3px);box-shadow:0 1px 0 #0005}
+.snd{position:fixed;top:10px;left:72px;z-index:30;width:52px;height:52px;min-height:0;padding:0;border:0;border-radius:50%;font-size:24px;line-height:1;background:#fff;color:var(--ink);box-shadow:0 4px 0 #0005;cursor:pointer}
+.snd.mus{left:132px}
+.snd:active{transform:translateY(3px);box-shadow:0 1px 0 #0005}
+@media (max-width:620px){.hud,#hud{top:70px;left:12px;right:12px;justify-content:flex-start;flex-wrap:wrap}}
+.snd.off{background:#ffd9d2}
+.snd.off::after{content:"";position:absolute;left:9px;right:9px;top:50%;height:4px;margin-top:-2px;background:#d4351c;border-radius:2px;transform:rotate(-45deg)}
+</style>
+<link rel="stylesheet" href="../shared/ui/mobile.css">
+<style>/* phones lying down: the message goes above the VAI block */
+@media (orientation:landscape) and (max-height:560px){#msg{top:24%}}</style>
+</head>
+<body>
+<canvas id="g"></canvas>
+<div id="hud"><span class="pill" id="score">⭐ 0</span><span class="pill" id="lives">♥♥♥</span></div>
+<canvas id="cam" width="320" height="240"></canvas>
+<div id="msg"></div>
+<a id="home" class="home" href="../" aria-label="Voltar ao menu dos jogos" title="Voltar ao menu dos jogos">🏠</a>
+<button id="spkB" class="snd spk" type="button" aria-label="Ligar ou desligar a narração">🗣️</button>
+<button id="musB" class="snd mus" type="button" aria-label="Ligar ou desligar a música">🎵</button>
+<button id="pauseB" class="alt" aria-label="Pausar">⏸</button>
+<button id="gear" class="alt" aria-label="Ajustes">⚙</button>
+
+<div class="panel" id="pause" hidden>
+  <div class="card" style="text-align:center;max-width:440px">
+    <h1 data-i="paused">Pausado</h1>
+    <div class="row" style="justify-content:center">
+      <button id="bResume" data-i="resume">Continuar</button>
+      <button id="bPSet" class="alt" data-i="settings">Ajustes</button>
+    </div>
+    <label style="justify-content:center"><span data-i="music">Música</span> <input class="vMusic" type="range" min="0" max="1" step="0.05"></label>
+    <label style="justify-content:center"><span data-i="sfx">Efeitos</span> <input class="vSfx" type="range" min="0" max="1" step="0.05"></label>
+    <p><a class="back" href="../" data-i="back">← Voltar para os jogos</a></p>
+  </div>
+</div>
+
+<div class="panel" id="start">
+  <div class="card">
+    <div class="row lang" role="radiogroup" aria-label="Idioma / Language" style="margin:0 0 8px;justify-content:flex-end">
+      <button class="mode" type="button" role="radio" data-lang="pt">🇧🇷 Português</button>
+      <button class="mode" type="button" role="radio" data-lang="en">🇺🇸 English</button>
+    </div>
+    <h1 data-i="title">Jacaré das Letras</h1>
+    <a class="who" id="who" href="../personagem/?back=../letras/"><canvas id="whoFace" width="128" height="128" aria-hidden="true"></canvas><span><b id="whoName"></b><small id="whoEdit"></small></span></a>
+    <p class="sub" data-i="sub"></p>
+    <p data-i="intro"></p>
+    <div class="row" role="radiogroup">
+      <button id="mBody" class="mode" type="button" role="radio" data-i="mBody"></button>
+      <button id="mHands" class="mode" type="button" role="radio" data-i="mHands"></button>
+    </div>
+    <ol id="howBody"><li data-i="hb1"></li><li data-i="hb2"></li><li data-i="hb3"></li></ol>
+    <ol id="howHands" hidden><li data-i="hh1"></li><li data-i="hh2"></li><li data-i="hh3"></li></ol>
+    <label><span data-i="level"></span> <select id="sLevel"><option value="0" data-i="lv0"></option><option value="1" data-i="lv1"></option><option value="2" data-i="lv2"></option><option value="3" data-i="lv3"></option></select></label>
+    <div class="row">
+      <button id="bCam" data-i="cam"></button>
+      <button id="bMouse" class="alt" data-i="mouse"></button>
+    </div>
+    <details>
+      <summary data-i="settings"></summary>
+      <label><span data-i="voice"></span> <select id="sVoice"></select> <button id="bTest" class="alt" type="button" data-i="test" style="padding:6px 12px;min-height:40px;font-size:16px"></button></label>
+      <label><span data-i="rate"></span> <input id="sRate" type="range" min="0.6" max="1.3" step="0.05"></label>
+      <label><span data-i="music"></span> <input class="vMusic" type="range" min="0" max="1" step="0.05"></label>
+      <label><span data-i="sfx"></span> <input class="vSfx" type="range" min="0" max="1" step="0.05"></label>
+      <label><span data-i="camera"></span> <select id="sFacing"><option value="user" data-i="front"></option><option value="environment" data-i="rear"></option></select></label>
+      <label><span data-i="grip"></span> <select id="sGrip"><option value="fist" data-i="gripFist"></option><option value="dwell" data-i="gripDwell"></option></select></label>
+      <label><span data-i="reach"></span> <input id="sSens" type="range" min="0.6" max="1.6" step="0.1" value="1"></label>
+      <label><input id="sHint" type="checkbox" checked> <span data-i="hint"></span></label>
+      <label><input id="sSpeak" type="checkbox" checked> <span data-i="speak"></span></label>
+      <label><input id="sInv" type="checkbox"> <span data-i="inv"></span></label>
+      <label><input id="sPrev" type="checkbox" checked> <span data-i="prev"></span></label>
+      <label style="display:block"><span data-i="words"></span><textarea id="sWords"></textarea></label>
+    </details>
+    <p id="status"></p>
+    <p><a class="back" href="../" data-i="back"></a></p>
+  </div>
+</div>
+
+<script type="module">
+import { goFullscreen, pixelRatio } from '../shared/ui/mobile.js';
+import { loadPlayer, spokenName, onPlayerChange, drawAvatar, drawHead } from '../shared/avatar/index.js';
+{
+const $ = id => document.getElementById(id);
+const cv = $('g'), cx = cv.getContext('2d');
+const camCv = $('cam'), camCx = camCv.getContext('2d');
+const store = { get(k, d) { try { const v = localStorage.getItem('letras.' + k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem('letras.' + k, JSON.stringify(v)) } catch {} } };
+const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+let player = loadPlayer();
+const named = s => s.replace('{n}', player.name || (lang === 'en' ? 'champ' : 'campeão'));
+function showPlayer() {
+  const c = $('whoFace').getContext('2d'); c.clearRect(0, 0, 128, 128); drawHead(c, player.avatar, { x: 64, y: 70, size: 84 });
+  $('whoName').textContent = player.name || ''; $('whoEdit').textContent = t(player.made ? 'editChar' : 'makeChar');
+}
+onPlayerChange(() => { player = loadPlayer(); showPlayer() });
+addEventListener('pageshow', () => { player = loadPlayer(); showPlayer() });
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a };
+
+// ---------- language (shared by all the games on this site) ----------
+const shared = { get(k, d) { try { const v = localStorage.getItem('jogos.' + k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem('jogos.' + k, JSON.stringify(v)) } catch {} } };
+let lang = (new URLSearchParams(location.search).get('lang') || shared.get('lang', 'pt')) === 'en' ? 'en' : 'pt';
+shared.set('lang', lang);
+const TX = {
+  pt: {
+    title: 'Jacaré das Letras', sub: 'Forme a palavra antes que o jacaré chegue!',
+    intro: 'Aparece uma figura e as casinhas da palavra. Pegue os blocos de letras e leve cada um até a sua casinha. Enquanto isso o jacaré vai chegando perto. Formou a palavra, ele foge!',
+    mBody: 'Corpo inteiro', mHands: 'Mãos perto da câmera',
+    hb1: 'Apoie o celular parado, virado para a criança, a uns 2 a 3 metros. Da cabeça até a cintura tem que aparecer.',
+    hb2: 'Cada mão vira uma bolinha na tela. Estique o braço até um bloco, deixe a mão aberta virada para a câmera e <b>feche a mão</b> para pegar. O menino corre até lá.',
+    hb3: 'Com a mão fechada, leve o bloco até a casinha certa e <b>abra a mão</b>: o menino pula e o bloco encaixa no lugar.',
+    hh1: 'Apoie o celular parado, de frente para as mãos, a uns 40 a 80 cm.',
+    hh2: 'Cada mão vira uma bolinha. Leve a mão aberta até um bloco e <b>feche a mão</b> para pegar.',
+    hh3: 'Com a mão fechada, leve o bloco até a casinha certa e <b>abra a mão</b> para soltar.',
+    level: 'Nível', lv0: 'Fácil: 3 e 4 letras, mais tempo', lv1: 'Médio: 4 a 6 letras', lv2: 'Difícil: 5 a 8 letras, menos tempo', lv3: 'Minhas palavras',
+    cam: 'Ligar a câmera', mouse: 'Jogar com o dedo ou o mouse', settings: 'Ajustes',
+    voice: 'Voz', test: 'Ouvir', auto: 'Automática (a mais natural)', rate: 'Velocidade da fala', music: 'Música', sfx: 'Efeitos',
+    camera: 'Câmera', front: 'Frontal (selfie)', rear: 'Traseira', grip: 'Para pegar o bloco', gripFist: 'Fechar a mão', gripDwell: 'Deixar a mão parada em cima',
+    reach: 'Alcance do braço', hint: 'Mostrar as letras clarinhas nas casinhas', speak: 'Falar a palavra e as letras', inv: 'Inverter esquerda e direita', prev: 'Mostrar a câmera no canto',
+    words: 'Minhas palavras (separe por vírgula; use com o nível "Minhas palavras")', wordsPh: 'RAEL, MAMÃE, PAPAI, ESCOLA',
+    back: '← Voltar para os jogos', home: 'Voltar ao menu dos jogos', speakBtn: 'Ligar ou desligar a narração', musicBtn: 'Ligar ou desligar a música', paused: 'Pausado', resume: 'Continuar', pause: 'Pausar',
+    go: 'VAI!', again: 'DE NOVO', tapGo: 'Toque no bloco VAI!', fistGo: 'Feche a mão em cima\ndo bloco VAI!', grabGo: 'Pegue o bloco VAI!\npara começar',
+    spell: w => 'Forme a palavra ' + w, praise: ['Muito bem!', 'Isso aí!', 'Arrasou!', 'Boa, {n}!'], wellDone: 'Muito bem!', editChar: 'Trocar personagem ✏️', makeChar: 'Crie seu personagem! ✏️', chomp: 'NHAC!', was: w => 'Era ' + w, faster: 'O jacaré está ficando\nmais rápido!',
+    over: (n, b) => `Fim! Você formou ${n} ${n === 1 ? 'palavra' : 'palavras'}\nRecorde: ${b}`,
+    showHands: 'Mostre as mãos para a câmera', cantSee: 'Não estou te vendo', testPhrase: 'Oi, Rael! Vamos formar palavras? Gato, bola, jacaré!',
+    loading: 'Baixando o detector de movimentos (cerca de 8 MB)...', asking: 'Pedindo permissão para usar a câmera...',
+    blocked: 'A câmera foi bloqueada. Libere a câmera para este site nas permissões do navegador e tente de novo.',
+    camErr: m => 'Não consegui ligar a câmera: ' + m + '. A página precisa estar aberta em um endereço https ou direto do arquivo no computador.',
+    noVoice: 'Este navegador não tem vozes em português.'
+  },
+  en: {
+    title: 'Alligator Letters', sub: 'Spell the word before the alligator gets you!',
+    intro: 'A picture shows up with empty boxes for its word. Grab the letter blocks and carry each one to its box. Meanwhile the alligator creeps closer. Finish the word and it runs away!',
+    mBody: 'Full body', mHands: 'Hands near the camera',
+    hb1: 'Stand the phone still, facing the child, about 2 to 3 meters (7 to 10 feet) away. Head to waist must be in view.',
+    hb2: 'Each hand becomes a ball on the screen. Reach to a block, open hand facing the camera, and <b>close your hand</b> to grab it. The boy runs over.',
+    hb3: 'Keep your hand closed, carry the block to the right box and <b>open your hand</b>: the boy jumps and the block snaps into place.',
+    hh1: 'Stand the phone still, facing your hands, about 40 to 80 cm (1.5 to 2.5 feet) away.',
+    hh2: 'Each hand becomes a ball. Move your open hand over a block and <b>close your hand</b> to grab it.',
+    hh3: 'Keep your hand closed, carry the block to the right box and <b>open your hand</b> to let go.',
+    level: 'Level', lv0: 'Easy: 3 and 4 letters, more time', lv1: 'Medium: 4 to 6 letters', lv2: 'Hard: 5 to 8 letters, less time', lv3: 'My words',
+    cam: 'Turn on the camera', mouse: 'Play with finger or mouse', settings: 'Settings',
+    voice: 'Voice', test: 'Listen', auto: 'Automatic (most natural)', rate: 'Speech speed', music: 'Music', sfx: 'Sound effects',
+    camera: 'Camera', front: 'Front (selfie)', rear: 'Back', grip: 'To grab a block', gripFist: 'Close your hand', gripDwell: 'Hold your hand still over it',
+    reach: 'Arm reach', hint: 'Show faint letters in the boxes', speak: 'Say the word and the letters', inv: 'Swap left and right', prev: 'Show the camera in the corner',
+    words: 'My words (comma separated; use with the "My words" level)', wordsPh: 'RAEL, MOM, DAD, SCHOOL',
+    back: '← Back to the games', home: 'Back to the games menu', speakBtn: 'Turn the narration on or off', musicBtn: 'Turn the music on or off', paused: 'Paused', resume: 'Resume', pause: 'Pause',
+    go: 'GO!', again: 'AGAIN', tapGo: 'Tap the GO block!', fistGo: 'Close your hand\non the GO block!', grabGo: 'Grab the GO block\nto start',
+    spell: w => 'Spell ' + w, praise: ['Great job!', 'Awesome!', 'You did it!', 'Way to go, {n}!'], wellDone: 'Great job!', editChar: 'Change character ✏️', makeChar: 'Create your character! ✏️', chomp: 'CHOMP!', was: w => 'It was ' + w, faster: 'The alligator is\ngetting faster!',
+    over: (n, b) => `Game over! You spelled ${n} ${n === 1 ? 'word' : 'words'}\nBest: ${b}`,
+    showHands: 'Show your hands to the camera', cantSee: "I can't see you", testPhrase: "Hi Rael! Let's spell some words. Cat, ball, alligator!",
+    loading: 'Downloading the motion detector (about 8 MB)...', asking: 'Asking permission to use the camera...',
+    blocked: 'The camera was blocked. Allow the camera for this site in the browser permissions and try again.',
+    camErr: m => "Couldn't turn on the camera: " + m + '. The page must be opened from an https address or straight from the file on the computer.',
+    noVoice: 'This browser has no English voices.'
+  }
+};
+const t = (k, ...a) => { const v = TX[lang][k]; return typeof v === 'function' ? v(...a) : v ?? k };
+const lower = w => w.toLocaleLowerCase(lang === 'en' ? 'en' : 'pt-BR');
+function applyLang() {
+  showPlayer();
+  document.documentElement.lang = lang === 'en' ? 'en' : 'pt-BR'; document.title = t('title');
+  document.querySelectorAll('[data-i]').forEach(el => { el.innerHTML = t(el.dataset.i) });
+  $('sWords').placeholder = t('wordsPh'); $('pauseB').setAttribute('aria-label', t('pause')); $('gear').setAttribute('aria-label', t('settings')); $('home').setAttribute('aria-label', t('home')); $('home').title = t('home'); if (soundOk) soundButtons();
+  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-checked', b.dataset.lang === lang));
+  fillVoices();
+}
+document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = b.dataset.lang; shared.set('lang', lang); applyLang(); if (G.ctrl) { if (paused) G.paused = 'restart'; else ready() } });
+
+// ---------- voices ----------
+const goodVoice = v => /natural|neural|online|google|premium|enhanced|siri/i.test(v.name) ? 1 : 0;
+function langVoices() {
+  if (!window.speechSynthesis) return [];
+  const re = lang === 'en' ? /^en/i : /^pt/i, home = lang === 'en' ? /US/i : /BR/i;
+  return speechSynthesis.getVoices().filter(v => re.test(v.lang)).sort((a, b) => goodVoice(b) - goodVoice(a) || home.test(b.lang) - home.test(a.lang) || b.localService - a.localService);
+}
+function pickVoice() { const vs = langVoices(), name = shared.get('voice.' + lang, ''); return vs.find(v => v.name === name) || vs[0] }
+function fillVoices() {
+  const sel = $('sVoice'), vs = langVoices(), cur = shared.get('voice.' + lang, '');
+  sel.textContent = '';
+  sel.append(new Option(vs.length ? t('auto') : t('noVoice'), ''));
+  for (const v of vs) { const o = new Option(v.name + (goodVoice(v) ? ' ★' : ''), v.name); o.selected = v.name === cur; sel.append(o) }
+}
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = fillVoices;
+
+
+// ---------- words ----------
+const WORDS_PT = [
+  ['SOL☀️', 'LUA🌙', 'OVO🥚', 'UVA🍇', 'MEL🍯', 'REI🤴', 'GATO🐱', 'PATO🦆', 'SAPO🐸', 'BOLA⚽', 'CASA🏠', 'VACA🐮', 'LOBO🐺', 'FOCA🦭', 'DADO🎲', 'MALA🧳', 'PIPA🪁', 'BOTA🥾', 'FADA🧚', 'MEIA🧦', 'NAVE🚀', 'RATO🐭', 'BOLO🎂', 'URSO🐻'],
+  ['PEIXE🐟', 'PORCO🐷', 'CARRO🚗', 'PIZZA🍕', 'LIVRO📖', 'TIGRE🐯', 'ZEBRA🦓', 'BARCO⛵', 'TREM🚂', 'FLOR🌸', 'PERA🍐', 'MILHO🌽', 'CHAVE🔑', 'DENTE🦷', 'FOGO🔥', 'NUVEM☁️', 'BANANA🍌', 'CAVALO🐴', 'COELHO🐰', 'MACACO🐵', 'CORUJA🦉', 'PANDA🐼'],
+  ['ESTRELA⭐', 'CACHORRO🐶', 'GIRAFA🦒', 'ELEFANTE🐘', 'FOGUETE🚀', 'MORANGO🍓', 'ABACAXI🍍', 'CAMELO🐫', 'PINGUIM🐧', 'TOMATE🍅', 'CENOURA🥕', 'SAPATO👟', 'TUBARAO🦈', 'PALHACO🤡', 'POLVO🐙', 'DRAGAO🐉', 'BALEIA🐳']
+];
+const WORDS_EN = [
+  ['CAT🐱', 'DOG🐶', 'SUN☀️', 'BUS🚌', 'PIG🐷', 'COW🐮', 'HAT🎩', 'BEE🐝', 'FOX🦊', 'OWL🦉', 'EGG🥚', 'CAR🚗', 'KEY🔑', 'ANT🐜', 'BAT🦇', 'BALL⚽', 'FISH🐟', 'DUCK🦆', 'FROG🐸', 'CAKE🎂', 'BOOK📖', 'STAR⭐', 'MOON🌙', 'TREE🌳', 'BIRD🐦', 'BEAR🐻', 'LION🦁', 'BOAT⛵'],
+  ['APPLE🍎', 'HORSE🐴', 'TIGER🐯', 'ZEBRA🦓', 'PANDA🐼', 'MOUSE🐭', 'SHEEP🐑', 'TRAIN🚂', 'PIZZA🍕', 'HOUSE🏠', 'CLOUD☁️', 'GRAPE🍇', 'SNAKE🐍', 'WHALE🐳', 'TRUCK🚚', 'BANANA🍌', 'MONKEY🐵', 'RABBIT🐰', 'ROCKET🚀', 'TURTLE🐢', 'CHEESE🧀', 'FLOWER🌸'],
+  ['ELEPHANT🐘', 'GIRAFFE🦒', 'PENGUIN🐧', 'DOLPHIN🐬', 'DRAGON🐉', 'OCTOPUS🐙', 'TOMATO🍅', 'CARROT🥕', 'RAINBOW🌈', 'PUMPKIN🎃', 'CHICKEN🐔', 'BICYCLE🚲', 'UMBRELLA☂️', 'DINOSAUR🦕']
+];
+const LEVEL = [{ time: 75, extra: 2, min: 50 }, { time: 65, extra: 3, min: 40 }, { time: 55, extra: 4, min: 32 }, { time: 70, extra: 3, min: 45 }];
+const split = s => { const m = s.match(/^([A-ZÀ-Ý]+)(.*)$/u); return { w: m ? m[1] : s, pic: m && m[2] ? m[2] : '' } };
+function customWords() { return ($('sWords').value || '').split(/[,;\n]+/).map(s => s.trim().toLocaleUpperCase('pt-BR').replace(/[^A-ZÀ-Ý]/gu, '')).filter(s => s.length > 1 && s.length <= 10).map(w => ({ w, pic: '' })) }
+
+// ---------- settings ----------
+const cfg = { facing: store.get('facing', 'user'), sens: store.get('sens', 1), inv: store.get('inv', false), prev: store.get('prev', true), mode: store.get('mode', 'body'), hint: store.get('hint', true), speak: store.get('speak', true), level: store.get('level', 0), grip: store.get('grip', 'fist'), words: store.get('words', '') };
+$('sFacing').value = cfg.facing; $('sSens').value = cfg.sens; $('sInv').checked = cfg.inv; $('sPrev').checked = cfg.prev; $('sHint').checked = cfg.hint; $('sSpeak').checked = cfg.speak; $('sLevel').value = cfg.level; $('sWords').value = cfg.words; $('sGrip').value = cfg.grip;
+$('sGrip').onchange = e => { cfg.grip = e.target.value; store.set('grip', cfg.grip); setMode(cfg.mode); if (video) startCamera() };
+$('sFacing').onchange = e => { cfg.facing = e.target.value; store.set('facing', cfg.facing); if (video) startCamera() };
+$('sSens').oninput = e => { cfg.sens = +e.target.value; store.set('sens', cfg.sens) };
+$('sInv').onchange = e => { cfg.inv = e.target.checked; store.set('inv', cfg.inv) };
+$('sHint').onchange = e => { cfg.hint = e.target.checked; store.set('hint', cfg.hint) };
+$('sSpeak').onchange = e => { cfg.speak = e.target.checked; store.set('speak', cfg.speak) };
+$('sLevel').onchange = e => { cfg.level = +e.target.value; store.set('level', cfg.level); if (cfg.level === 3 && !customWords().length) { $('start').querySelector('details').open = true; $('sWords').focus() } };
+$('sWords').oninput = e => { cfg.words = e.target.value; store.set('words', cfg.words) };
+$('sRate').value = shared.get('rate', 1);
+$('sRate').oninput = e => shared.set('rate', +e.target.value);
+$('sVoice').onchange = e => { shared.set('voice.' + lang, e.target.value); say(t('testPhrase')) };
+$('bTest').onclick = () => { audio(); say(t('testPhrase')) };
+$('sPrev').onchange = e => { cfg.prev = e.target.checked; store.set('prev', cfg.prev); camCv.classList.toggle('show', cfg.prev && !!video) };
+
+// ---------- sound: effects and our own soundtrack, all made with the Web Audio API ----------
+const vol = { musicOff: shared.get('musicOff', false), music: shared.get('music', .5), sfx: shared.get('sfx', .8) };
+let ac, master, musicG, sfxG, noiseBuf;
+function audio() {
+  if (!ac) {
+    ac = new AudioContext(); master = ac.createGain(); master.connect(ac.destination);
+    musicG = ac.createGain(); sfxG = ac.createGain(); musicG.connect(master); sfxG.connect(master); setVol();
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+function setVol() { if (ac) { musicG.gain.value = (vol.musicOff ? 0 : vol.music) * .55; sfxG.gain.value = vol.sfx } }
+document.querySelectorAll('.vMusic').forEach(el => { el.value = vol.music; el.oninput = () => { vol.music = +el.value; shared.set('music', vol.music); setVol(); document.querySelectorAll('.vMusic').forEach(o => o.value = vol.music) } });
+document.querySelectorAll('.vSfx').forEach(el => { el.value = vol.sfx; el.oninput = () => { vol.sfx = +el.value; shared.set('sfx', vol.sfx); setVol(); document.querySelectorAll('.vSfx').forEach(o => o.value = vol.sfx); sfx.grab() } });
+function tone(f, t0, d, type, v, dest, f2, lp) {
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + d);
+  g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + .012); g.gain.exponentialRampToValueAtTime(.0001, t0 + d);
+  let n = o; if (lp) { const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = lp; o.connect(fl); n = fl }
+  n.connect(g).connect(dest); o.start(t0); o.stop(t0 + d + .02);
+}
+function noise(t0, d, v, dest, hp = 1000, type = 'highpass') {
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseBuf; f.type = type; f.frequency.value = hp;
+  g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + d); s.connect(f).connect(g).connect(dest); s.start(t0); s.stop(t0 + d + .02);
+}
+function beep(f, d = .08, type = 'square', v = .06, f2, when = 0) { try { audio(); tone(f, ac.currentTime + when, d, type, v * 1.6, sfxG, f2) } catch {} }
+const tune = (n, gap = .11, type = 'triangle') => n.forEach((f, i) => beep(f, .16, type, .07, null, i * gap));
+const sfx = {
+  grab() { beep(420, .09, 'sine', .1, 880) },
+  drop() { beep(500, .1, 'sine', .07, 250) },
+  place(i = 0) { const f = [523, 587, 659, 784, 880, 988, 1047, 1175][i % 8]; beep(f, .14, 'triangle', .09); beep(f * 1.5, .18, 'triangle', .06, null, .07); try { noise(ac.currentTime, .05, .25, sfxG, 2500) } catch {} },
+  wrong() { beep(220, .14, 'square', .06, 180); beep(160, .25, 'square', .06, 110, .13) },
+  win() { tune([523, 659, 784, 1047, 1319, 1568], .08); beep(2093, .5, 'sine', .04, null, .5) },
+  chomp() { try { audio(); const t0 = ac.currentTime; noise(t0, .25, .5, sfxG, 400, 'lowpass'); tone(110, t0, .35, 'sawtooth', .18, sfxG, 50); noise(t0 + .28, .2, .5, sfxG, 500, 'lowpass'); tone(90, t0 + .28, .3, 'sawtooth', .18, sfxG, 40) } catch {} },
+  gulp() { beep(160, .25, 'sine', .12, 70); beep(120, .3, 'sine', .1, 60, .3) },
+  burp() { try { audio(); const t0 = ac.currentTime; tone(95, t0, .45, 'sawtooth', .14, sfxG, 70, 500); noise(t0, .3, .2, sfxG, 300, 'lowpass') } catch {} },
+  pop() { beep(500, .12, 'sine', .1, 1200) },
+  over() { tune([392, 349, 330, 262], .22, 'triangle') },
+  tick() { beep(1400, .03, 'square', .025) },
+  button() { tune([660, 880], .07) },
+  jump() { beep(300, .18, 'sine', .08, 700) }
+};
+// a cheerful 4-bar loop (C, Am, F, G); it gets faster and higher as the alligator gets close
+const MEL = [72, 0, 76, 79, 76, 0, 74, 72, 69, 0, 72, 76, 74, 72, 69, 0, 65, 69, 72, 0, 77, 76, 74, 72, 71, 0, 74, 79, 77, 74, 71, 67];
+const ROOTS = [48, 45, 41, 43];
+const hz = n => 440 * Math.pow(2, (n - 69) / 12);
+const mus = { on: false, step: 0, next: 0 };
+function musicTick() {
+  if (!ac || !mus.on || paused || vol.music <= 0 || vol.musicOff) { if (ac) mus.next = 0; return }
+  const tension = G.state === 'play' ? clamp((G.croc - .5) * 2, 0, 1) : 0, calm = !['play', 'win', 'chomp'].includes(G.state);
+  const st = 60 / (calm ? 92 : 112 + tension * 40) / 2;
+  if (mus.next < ac.currentTime) mus.next = ac.currentTime + .05;
+  while (mus.next < ac.currentTime + .2) {
+    const i = mus.step % 32, bar = i >> 3, b8 = i % 8, t0 = mus.next, root = ROOTS[bar];
+    if (b8 % (tension > .3 ? 1 : 2) === 0) tone(hz(root - 12 + (b8 === 4 ? 7 : 0)), t0, st * .95, 'triangle', .3, musicG);
+    if (b8 === 0 || b8 === 4) for (const iv of bar === 1 ? [0, 3, 7] : [0, 4, 7]) tone(hz(root + 12 + iv), t0, st * 3.8, 'sine', .05, musicG);
+    if (!calm || i % 2 === 0) { const n = MEL[i]; if (n) tone(hz(n + (tension > .65 ? 12 : 0)), t0, st * .85, 'square', .05, musicG, null, 2200) }
+    if (!calm) {
+      if (b8 === 0 || b8 === 4) tone(150, t0, .14, 'sine', .45, musicG, 45);
+      if (b8 === 2 || b8 === 6) noise(t0, .12, .18, musicG, 1500);
+      noise(t0, .03, b8 % 2 ? .04 : .07, musicG, 7000);
+    }
+    mus.next += st; mus.step++;
+  }
+}
+setInterval(musicTick, 40);
+
+function say(text, rate = 1) {
+  if (!cfg.speak || !window.speechSynthesis) return;
+  try {
+    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = lang === 'en' ? 'en-US' : 'pt-BR';
+    const v = pickVoice(); if (v) u.voice = v; u.rate = rate * shared.get('rate', 1); u.pitch = 1.05; speechSynthesis.speak(u);
+  } catch {}
+}
+// a lone accented vowel is read as its accent's name ("é agudo"), so vowels are written ah/éh/óh
+const letterName = c => lang === 'en' ? c : ({ A: 'ah', B: 'bê', C: 'cê', D: 'dê', E: 'éh', F: 'éfe', G: 'gê', H: 'agá', I: 'i', J: 'jota', K: 'cá', L: 'éle', M: 'ême', N: 'êne', O: 'óh', P: 'pê', Q: 'quê', R: 'érre', S: 'ésse', T: 'tê', U: 'u', V: 'vê', W: 'dáblio', X: 'xis', Y: 'ípsilon', Z: 'zê' })[c] || c.toLowerCase();
+
+// ---------- layout ----------
+let W, H, DPR, GY;
+function resize() { DPR = pixelRatio(); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; GY = H * .84; bg = null; if (G.word) layout(false); for (const b of G.blocks) if (b.btn) { b.x = b.hx = W / 2; b.y = b.hy = H * (G.state === 'over' ? .66 : .55) } }
+const G = { state: 'menu', word: '', pic: '', slots: [], blocks: [], t: 0, total: 60, lives: 3, score: 0, best: store.get('best', 0), croc: 0, crocTo: null, fx: [], timer: 0, shake: 0, used: [], kidJump: 0, mouth: 0 };
+let S = 80; // slot size
+function layout(fresh) {
+  const n = G.slots.length;
+  S = Math.min((W * .78) / Math.max(n, 3) - 8, H * .15, 130);
+  const picW = G.pic ? S * 1.25 : 0, total = n * (S + 8) - 8 + picW, x0 = (W - total) / 2 + picW;
+  G.picX = x0 - picW / 2 - 4; G.slotY = H * .15;
+  G.slots.forEach((s, i) => { s.x = x0 + i * (S + 8) + S / 2; s.y = G.slotY + S / 2; if (s.b) { s.b.x = s.b.hx = s.x; s.b.y = s.b.hy = s.y } });
+  const free = G.blocks.filter(b => !b.placed && !b.btn);
+  if (!free.length) return;
+  const B = S * .92, top = H * .40, bot = Math.min(H * .72, GY - B * .9), left = W * .1, right = W * .9;
+  const cols = Math.max(1, Math.min(free.length, Math.floor((right - left) / (B * 1.35)))), rows = Math.ceil(free.length / cols);
+  const cells = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) cells.push([left + (c + .5) * (right - left) / cols, top + (rows === 1 ? (bot - top) / 2 : r * (bot - top) / (rows - 1))]);
+  const order = fresh ? shuffle(cells.slice(0, Math.max(cells.length, free.length))) : cells;
+  free.forEach((b, i) => { const [x, y] = order[i % order.length]; b.hx = x + (fresh ? rnd(-.12, .12) * B : 0); b.hy = y + (fresh ? rnd(-.12, .12) * B : 0); if (fresh) { b.x = b.hx; b.y = H + B; b.home = true } else if (!b.hand) { b.x = b.hx; b.y = b.hy } });
+}
+
+// ---------- game flow ----------
+function hud() { $('score').textContent = '⭐ ' + G.score; $('lives').textContent = '♥'.repeat(Math.max(0, G.lives)) + '♡'.repeat(3 - Math.max(0, G.lives)) }
+let msgT;
+function flash(t, ms = 1400) { $('msg').textContent = t; clearTimeout(msgT); msgT = setTimeout(() => $('msg').textContent = '', ms) }
+function button(label, act) { dropAll(); G.blocks = [{ ch: label, btn: act, x: W / 2, y: H * .55, hx: W / 2, hy: H * .55 }]; G.slots = []; G.word = ''; G.pic = '' }
+function ready() { G.state = 'ready'; G.croc = 0; button(t('go'), newGame); flash(G.ctrl === 'mouse' ? t('tapGo') : cfg.grip === 'fist' ? t('fistGo') : t('grabGo'), 99e6) }
+function newGame() { Object.assign(G, { lives: 3, score: 0, used: [], level: cfg.level }); hud(); nextWord() }
+function nextWord() {
+  const WORDS = lang === 'en' ? WORDS_EN : WORDS_PT;
+  let list = cfg.level === 3 ? customWords() : WORDS[cfg.level].map(split);
+  if (!list.length) list = WORDS[0].map(split);
+  let pool = list.filter(o => !G.used.includes(o.w)); if (!pool.length) { G.used = []; pool = list }
+  const o = pick(pool); G.used.push(o.w);
+  dropAll();
+  G.word = o.w; G.pic = o.pic;
+  G.slots = [...o.w].map(ch => ({ ch, b: null }));
+  const L = LEVEL[cfg.level], have = new Set(o.w), alpha = (lang === 'en' ? 'ABCDEFGHIKLMNOPRSTUWY' : 'ABCDEFGHIJLMNOPRSTUVZ').split('').filter(c => !have.has(c));
+  const letters = [...o.w, ...shuffle(alpha).slice(0, L.extra)];
+  G.blocks = letters.map(ch => ({ ch }));
+  G.total = Math.max(L.min, L.time - G.score * 2); G.t = 0; G.croc = 0; G.crocTo = null; G.spd = .55; G.warned = false;
+  layout(true);
+  G.state = 'play'; $('msg').textContent = '';
+  say(t('spell', lower(o.w)));
+}
+function placed(b, s) {
+  if (b.hand) b.hand.hold = null; b.hand = null; b.placed = true; s.b = b; b.hx = s.x; b.hy = s.y;
+  b.fly = { t: 0, x: b.x, y: b.y, i: G.slots.indexOf(s) }; G.kidJump = Math.max(G.kidJump, .35); sfx.jump();
+  if (G.slots.every(s => s.b)) win();
+}
+function win() {
+  G.state = 'win'; G.score++; G.best = Math.max(G.best, G.score); store.set('best', G.best); hud();
+  setTimeout(sfx.win, 350); say(lower(G.word) + '! ' + t('wellDone') + (spokenName(player) ? ' ' + spokenName(player) + '!' : ''));
+  flash(named(pick(t('praise'))) + '\n' + G.word, 2200);
+  G.crocFrom = G.croc; G.crocTo = 0; G.timer = 2.6; G.kidJump = 1;
+  for (const s of G.slots) emit(16, s.x, s.y, { c: pick(['#ffd23f', '#7ad05a', '#ff8a5c', '#6cc7ff']), sp: 380, life: .9 });
+  dropAll();
+}
+const CHOMP = 3.8, chompT = () => G.state === 'chomp' ? CHOMP - G.timer : -1;
+const ease = k => k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k);
+function chomp() {
+  // timeline (seconds since the start): dash and open wide, suck the boy in, snap shut, gulp, burp him back out, walk away
+  G.state = 'chomp'; G.lives--; hud(); G.timer = CHOMP; G.croc = 1;
+  setTimeout(() => { if (G.state !== 'chomp') return; sfx.chomp(); G.shake = .5; flash(t('chomp'), 1200) }, 1000);
+  setTimeout(() => { if (G.state === 'chomp') sfx.gulp() }, 1350);
+  setTimeout(() => { if (G.state === 'chomp') { flash(t('was', G.word), 1500); say(t('was', lower(G.word))) } }, 1900);
+  setTimeout(() => { if (G.state === 'chomp') { sfx.burp(); setTimeout(sfx.pop, 250) } }, 2850);
+  dropAll();
+  for (const s of G.slots) if (!s.b) { const b = G.blocks.find(b => !b.placed && b.ch === s.ch && !b.btn); if (b) { b.placed = true; s.b = b; b.hx = s.x; b.hy = s.y } }
+}
+function gameOver() {
+  G.state = 'over'; G.croc = 0;
+  sfx.over();
+  flash(t('over', G.score, G.best), 99e6);
+  button(t('again'), () => { $('msg').textContent = ''; newGame() });
+  const b = G.blocks[0]; b.y = b.hy = H * .66;
+}
+function dropAll() { for (const h of Object.values(hands)) { if (h.hold) { h.hold.hand = null; h.hold = null } h.dwell = 0; h.cool = .5 } }
+function emit(n, x, y, o) { for (let i = 0; i < n; i++) G.fx.push({ x, y, vx: rnd(-1, 1) * (o.sp || 200), vy: rnd(-1, .3) * (o.sp || 200), life: o.life || .6, max: o.life || .6, c: o.c || '#ffd23f', r: rnd(3, 8), g: 500 }) }
+
+// ---------- hands (cursors) ----------
+const hands = {}; // id -> {x,y,seen,hold,dwell,over,cool,wrong,instant}
+const DWELL = .7;
+function seeHand(id, x, y, extra) {
+  const h = hands[id] ||= { x, y, sx: x, sy: y, hold: null, dwell: 0, over: null, cool: 0, wrong: 0 };
+  h.x = x; h.y = y; h.seen = performance.now(); Object.assign(h, extra);
+  if (extra?.fist === true) { h.fc = (h.fc || 0) + 1; h.oc = 0; h.fistT = h.seen; if (h.fc >= 2) h.closed = true }
+  else if (extra?.fist === false) { h.oc = (h.oc || 0) + 1; h.fc = 0; h.fistT = h.seen; if (h.oc >= 2) h.closed = false }
+}
+// how many of the four long fingers are stretched out (0..4); a fist has 0 or 1
+function openFingers(lm) {
+  const d = (a, b) => Math.hypot(lm[a].x - lm[b].x, lm[a].y - lm[b].y);
+  return [[8, 6], [12, 10], [16, 14], [20, 18]].reduce((n, [t, j]) => n + (d(t, 0) > d(j, 0) * 1.1 ? 1 : 0), 0);
+}
+const fistOf = lm => { const n = openFingers(lm); return n <= 1 ? true : n >= 3 ? false : undefined };
+const fistMode = h => cfg.grip === 'fist' && G.ctrl === 'cam' && !h.instant;
+const blockSize = b => b.btn ? [S * 2.6 + 40, S * 1.2 + 20] : [S * .92, S * .92];
+function blockAt(x, y) {
+  let best = null, bd = 1e9;
+  for (const b of G.blocks) {
+    if (b.placed || b.hand) continue;
+    const [bw, bh] = blockSize(b), pad = S * .18;
+    if (Math.abs(x - b.x) < bw / 2 + pad && Math.abs(y - b.y) < bh / 2 + pad) { const d = Math.hypot(x - b.x, y - b.y); if (d < bd) { bd = d; best = b } }
+  }
+  return best;
+}
+function updateHands(dt) {
+  const now = performance.now();
+  for (const [id, h] of Object.entries(hands)) {
+    if (now - h.seen > 450 || h.gone) { if (h.hold) { h.hold.hand = null } delete hands[id]; continue }
+    const k = 1 - Math.exp(-dt * (h.instant ? 40 : 14)); h.sx += (h.x - h.sx) * k; h.sy += (h.y - h.sy) * k;
+    h.cool = Math.max(0, h.cool - dt);
+    const off = h.sy > H * .97;
+    if (fistMode(h) && h.closed && now - (h.fistT || 0) > (h.hold ? 1500 : 600)) h.closed = false;   // lost sight of the hand: treat as open
+    const fm = fistMode(h), closing = fm && h.closed && !h.wasClosed, opening = fm && !h.closed && h.wasClosed;
+    h.wasClosed = h.closed;
+    if (h.hold) {
+      const b = h.hold;
+      if (off) { b.hand = null; h.hold = null; h.cool = .4; continue }
+      b.x += (h.sx - b.x) * Math.min(1, dt * 18); b.y += (h.sy - b.y) * Math.min(1, dt * 18);
+      if (G.state !== 'play') continue;
+      let ok = null, wrongS = null, od = S * .62, wd = S * .5;
+      for (const s of G.slots) { if (s.b) continue; const d = Math.hypot(b.x - s.x, b.y - s.y); if (s.ch === b.ch && d < od) { od = d; ok = s } else if (s.ch !== b.ch && d < wd) { wd = d; wrongS = s } }
+      if (ok) { placed(b, ok); h.cool = .5; continue }
+      if (fm) {
+        if (opening) {
+          h.hold = null; b.hand = null; h.cool = .3;
+          let ok2 = null, w2 = null, d2 = S * .85, e2 = S * .6;
+          for (const s of G.slots) { if (s.b) continue; const d = Math.hypot(b.x - s.x, b.y - s.y); if (s.ch === b.ch && d < d2) { d2 = d; ok2 = s } else if (s.ch !== b.ch && d < e2) { e2 = d; w2 = s } }
+          if (ok2) placed(b, ok2);
+          else if (w2) { b.shake = .4; sfx.wrong(); G.croc = Math.min(.97, G.croc + 3 * G.spd / G.total); G.mouth = 1 }
+          else sfx.drop();
+        }
+        continue;
+      }
+      if (wrongS) { h.wrong += dt; if (h.wrong > .45) { h.wrong = 0; b.hand = null; h.hold = null; h.cool = .6; b.shake = .4; sfx.wrong(); G.croc = Math.min(.97, G.croc + 3 * G.spd / G.total); G.mouth = 1 } }
+      else h.wrong = 0;
+      continue;
+    }
+    if (h.cool > 0 || off || !['play', 'ready', 'over'].includes(G.state)) { h.dwell = 0; h.over = null; continue }
+    const b = blockAt(h.sx, h.sy);
+    if (b !== h.over) { h.over = b; h.dwell = 0 }
+    if (fm) { if (closing && b) h.dwell = DWELL; else continue }
+    if (!b) continue;
+    h.dwell += h.instant ? DWELL : dt;
+    if (h.dwell >= DWELL) {
+      h.dwell = 0;
+      if (b.btn) { sfx.button(); h.cool = .8; b.btn(); continue }
+      h.hold = b; b.hand = h; b.home = false; h.wrong = 0;
+      sfx.grab(); say(letterName(b.ch), 1.1);
+    }
+  }
+}
+
+// ---------- pointer (finger / mouse) ----------
+let ptrDown = false;
+cv.addEventListener('pointerdown', e => { if (!G.ctrl) return; ptrDown = true; cv.setPointerCapture(e.pointerId); seeHand('m', e.clientX, e.clientY, { instant: true }); hands.m.sx = e.clientX; hands.m.sy = e.clientY });
+cv.addEventListener('pointermove', e => { if (ptrDown) seeHand('m', e.clientX, e.clientY, { instant: true }) });
+const up = () => { if (!ptrDown) return; ptrDown = false; if (hands.m) hands.m.gone = true };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+setInterval(() => { if (ptrDown && hands.m) hands.m.seen = performance.now() }, 100);
+
+// ---------- update ----------
+function update(dt) {
+  updateHands(dt);
+  if (G.state === 'play') {
+    // the longer the child takes, the faster the alligator walks (speed grows from 0.55x to about 1.6x)
+    const before = G.t; G.t += dt; G.spd = .55 + 1.05 * Math.min(1.4, G.t / G.total); G.croc += dt * G.spd / G.total;
+    if (G.spd > 1.05 && !G.warned) { G.warned = true; flash(t('faster'), 1600); say(t('faster').replace('\n', ' ')); G.mouth = 1 }
+    if (G.croc > .85 && Math.floor(before * 2) !== Math.floor(G.t * 2)) sfx.tick();
+    if (G.croc >= 1) chomp();
+  } else if (G.state === 'win') {
+    G.timer -= dt; G.croc = Math.max(0, G.croc - dt * .8);
+    if (G.timer <= 0) nextWord();
+  } else if (G.state === 'chomp') {
+    G.timer -= dt; if (G.timer < .7) G.croc = Math.max(0, G.croc - dt * 1.4);
+    if (G.timer <= 0) { if (G.lives <= 0) gameOver(); else nextWord() }
+  }
+  for (const b of G.blocks) {
+    if (b.hand) continue;
+    if (b.fly) {   // a placed block flies in an arc and snaps into its box
+      const f = b.fly; f.t += dt; const k = Math.min(1, f.t / .45), mx = (f.x + b.hx) / 2, my = Math.min(f.y, b.hy) - S * 1.1;
+      b.x = (1 - k) * (1 - k) * f.x + 2 * (1 - k) * k * mx + k * k * b.hx; b.y = (1 - k) * (1 - k) * f.y + 2 * (1 - k) * k * my + k * k * b.hy; b.rot = (1 - k) * TAU * .5;
+      if (k >= 1) { b.fly = null; b.rot = 0; b.pop = .25; sfx.place(f.i); emit(12, b.hx, b.hy, { c: '#ffd23f', sp: 240 }) }
+      continue;
+    }
+    if (b.pop) b.pop = Math.max(0, b.pop - dt);
+    const k = Math.min(1, dt * (b.placed ? 16 : 7)); b.x += (b.hx - b.x) * k; b.y += (b.hy - b.y) * k;
+    if (b.shake) b.shake = Math.max(0, b.shake - dt);
+  }
+  // the boy runs to the block the child is reaching for or carrying (full-body mode)
+  let tx = W * .9;
+  if (runnerOn() && ['play', 'ready', 'over', 'win'].includes(G.state)) {
+    const hs = Object.values(hands), act = hs.find(h => h.hold) || hs.find(h => h.over), fl = G.blocks.find(b => b.fly);
+    if (fl) tx = fl.hx; else if (act) tx = act.hold ? act.sx : act.over.x;
+    tx = clamp(tx, W * .3, W * .93);
+  }
+  if (G.kx == null) G.kx = W * .9;
+  const kd = tx - G.kx, ksp = W * 1.1 * dt; G.kmv = Math.abs(kd) > 6 ? Math.sign(kd) : 0; G.kx += clamp(kd, -ksp, ksp);
+  G.mouth = Math.max(0, G.mouth - dt * 1.5); G.shake = Math.max(0, G.shake - dt); G.kidJump = Math.max(0, G.kidJump - dt * .5);
+  for (const f of G.fx) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += f.g * dt; f.life -= dt }
+  G.fx = G.fx.filter(f => f.life > 0);
+}
+
+// ---------- drawing ----------
+let bg;
+function drawBg() {
+  if (!bg) {
+    bg = document.createElement('canvas'); bg.width = W * DPR; bg.height = H * DPR; const b = bg.getContext('2d'); b.scale(DPR, DPR);
+    let g = b.createLinearGradient(0, 0, 0, GY); g.addColorStop(0, '#8fd3f4'); g.addColorStop(1, '#d8f1c8'); b.fillStyle = g; b.fillRect(0, 0, W, GY);
+    b.fillStyle = '#fff6'; for (const [x, y, r] of [[.15, .08, .05], [.22, .07, .04], [.7, .1, .05], [.78, .09, .035]]) { b.beginPath(); b.arc(W * x, H * y, W * r, 0, TAU); b.fill() }
+    // far trees
+    for (let i = 0; i < 14; i++) { const x = W * (i / 13), h = H * rnd(.12, .22); b.fillStyle = i % 2 ? '#4f9a4a' : '#3f8a3f'; b.beginPath(); b.ellipse(x, GY - H * .09 - h * .4, W * .06, h * .55, 0, 0, TAU); b.fill(); b.fillStyle = '#6b4a2a'; b.fillRect(x - 4, GY - H * .1, 8, H * .1) }
+    // river bank
+    g = b.createLinearGradient(0, GY - H * .1, 0, GY); g.addColorStop(0, '#4fa3c7'); g.addColorStop(1, '#2f7fa3'); b.fillStyle = g; b.fillRect(0, GY - H * .1, W, H * .1);
+    b.strokeStyle = '#ffffff55'; b.lineWidth = 2; for (let i = 0; i < 18; i++) { const x = rnd(0, W), y = rnd(GY - H * .09, GY - 6); b.beginPath(); b.moveTo(x, y); b.quadraticCurveTo(x + 15, y - 4, x + 30, y); b.stroke() }
+    g = b.createLinearGradient(0, GY, 0, H); g.addColorStop(0, '#7a5a35'); g.addColorStop(1, '#5a4025'); b.fillStyle = g; b.fillRect(0, GY, W, H - GY);
+    b.fillStyle = '#5fae3e'; b.fillRect(0, GY - 3, W, 8);
+    for (let i = 0; i < 40; i++) { const x = rnd(0, W); b.strokeStyle = '#4d9a33'; b.lineWidth = 3; b.beginPath(); b.moveTo(x, GY + 2); b.lineTo(x - 4, GY - 12); b.moveTo(x, GY + 2); b.lineTo(x + 5, GY - 10); b.stroke() }
+    // the kid's rock
+    b.fillStyle = '#8f8b86'; b.beginPath(); b.ellipse(W * .9, GY + 4, W * .07, H * .045, 0, Math.PI, 0); b.fill();
+  }
+  cx.drawImage(bg, 0, 0, W, H);
+}
+function roundRect(x, y, w, h, r) { cx.beginPath(); cx.roundRect ? cx.roundRect(x, y, w, h, r) : cx.rect(x, y, w, h) }
+const COLORS = ['#e8552a', '#2f8fd8', '#2f8f3a', '#b04ad0', '#e0a000', '#d8366a', '#16a39a'];
+function drawBlock(b, time) {
+  const [bw, bh] = blockSize(b); let x = b.x, y = b.y;
+  if (b.shake) x += Math.sin(time * 60) * 8 * b.shake / .4;
+  const held = !!b.hand, c = b.btn ? '#e8552a' : COLORS[b.ch.charCodeAt(0) % COLORS.length];
+  cx.save(); cx.translate(x, y); if (b.rot) cx.rotate(b.rot); if (b.pop) cx.scale(1 + b.pop, 1 + b.pop); if (held) cx.scale(1.12, 1.12); if (b.btn) cx.scale(1 + Math.sin(time * 4) * .03, 1 + Math.sin(time * 4) * .03);
+  cx.fillStyle = '#0003'; roundRect(-bw / 2 + 4, -bh / 2 + 8, bw, bh, bh * .18); cx.fill();
+  cx.fillStyle = c; roundRect(-bw / 2, -bh / 2, bw, bh, bh * .18); cx.fill();
+  cx.fillStyle = '#ffffff40'; roundRect(-bw / 2 + 5, -bh / 2 + 5, bw - 10, bh * .32, bh * .14); cx.fill();
+  cx.fillStyle = '#fff'; cx.font = `800 ${b.btn ? bh * .55 : bh * .72}px "Baloo 2",system-ui,sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+  cx.fillText(b.ch, 0, bh * .06); cx.restore();
+}
+function drawSlots(time) {
+  if (!G.slots.length) return;
+  if (G.pic) { cx.font = `${S * .95}px system-ui,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(G.pic, G.picX, G.slotY + S / 2) }
+  for (const s of G.slots) {
+    cx.fillStyle = '#ffffffcc'; cx.strokeStyle = '#16301f'; cx.lineWidth = 3; cx.setLineDash([8, 6]);
+    roundRect(s.x - S / 2, s.y - S / 2, S, S, S * .18); cx.fill(); cx.stroke(); cx.setLineDash([]);
+    if (cfg.hint && !s.b) { cx.fillStyle = '#16301f30'; cx.font = `800 ${S * .7}px "Baloo 2",system-ui,sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(s.ch, s.x, s.y + S * .06) }
+  }
+  // time bar under the slots
+  if (G.state === 'play') { const w = G.slots.length * (S + 8), x = G.slots[0].x - S / 2, y = G.slotY + S + 10, p = 1 - G.croc; cx.fillStyle = '#16301f55'; roundRect(x, y, w, 10, 5); cx.fill(); cx.fillStyle = p > .3 ? '#7ad05a' : '#ff5a36'; roundRect(x, y, w * p, 10, 5); cx.fill() }
+}
+function drawCroc(time) {
+  const L = Math.min(W * .22, H * .38), p = G.croc, kidX = G.kx ?? W * .9;
+  const e = chompT(), eating = e >= 0 && e < CHOMP - .7;
+  let x = W * .02 + Math.max(0, kidX - L * 1.25 - W * .02) * Math.min(1, p);
+  if (eating) x += (kidX - L * .95 - x) * ease(e / .4);   // dash so the mouth reaches the boy
+  const y = GY + H * .06, u = L / 100, step = time * (3 + (G.spd || .6) * 5);
+  const walking = G.state === 'play' || G.state === 'win' || (e >= 0 && !eating);
+  const flip = G.state === 'win' || (e >= 0 && !eating);
+  let open = Math.max(G.mouth, p > .55 ? (Math.sin(time * (4 + p * 8)) * .5 + .5) * (p - .4) * 1.4 : 0);
+  if (eating) open = e < .4 ? ease(e / .4) * 1.35 : e < 1 ? 1.35 : e < 1.12 ? 1.35 * (1 - (e - 1) / .12) : e > 2.8 && e < 3.1 ? 1.1 : 0;
+  G.mouthPt = { x: x + 92 * u, y: y - 16 * u, u };
+  // belly bulge travelling down after the gulp, and a happy wobble
+  const gulp = eating && e > 1.12 && e < 2.5 ? (e - 1.12) / 1.38 : -1, wob = eating && e > 1.1 && e < 2.8 ? Math.sin(e * 22) * .04 * (2.8 - e) : 0;
+  cx.save(); cx.translate(x, y); if (flip) { cx.translate(L * .4, 0); cx.scale(-1, 1); cx.translate(-L * .4, 0) }
+  if (wob) { cx.translate(L * .35, 0); cx.scale(1 - wob, 1 + wob); cx.translate(-L * .35, 0) }
+  if (!flip && G.state === 'play' && G.spd > 1.05) { cx.strokeStyle = '#ffffffaa'; cx.lineWidth = 3 * u; cx.lineCap = 'round'; for (let i = 0; i < 3; i++) { const yy = (-28 + i * 10) * u, off = (time * 400 + i * 37) % (30 * u); cx.beginPath(); cx.moveTo(-50 * u - off, yy); cx.lineTo(-70 * u - off, yy); cx.stroke() } }
+  cx.fillStyle = '#0000002a'; cx.beginPath(); cx.ellipse(L * .4, 6 * u, L * .55, 6 * u, 0, 0, TAU); cx.fill();
+  const body = '#3f8f3a', dark = '#2c6b2a', belly = '#c9d98a';
+  // legs
+  const leg = (lx, ph) => { const s = walking ? Math.sin(step + ph) * 5 * u : 0; cx.fillStyle = dark; cx.beginPath(); cx.ellipse(lx + s, -2 * u, 6 * u, 9 * u, s / 30, 0, TAU); cx.fill(); cx.fillStyle = belly; for (let i = -1; i <= 1; i++) { cx.beginPath(); cx.arc(lx + s + i * 3.5 * u + 2 * u, 5 * u, 2 * u, 0, TAU); cx.fill() } };
+  leg(10 * u, Math.PI); leg(55 * u, 0);
+  // tail
+  const wag = Math.sin(time * 3) * 5 * u;
+  cx.fillStyle = body; cx.beginPath(); cx.moveTo(-8 * u, -22 * u); cx.quadraticCurveTo(-30 * u, -18 * u + wag, -45 * u, -6 * u + wag); cx.quadraticCurveTo(-25 * u, -4 * u, -2 * u, -6 * u); cx.fill();
+  // body
+  cx.fillStyle = body; cx.beginPath(); cx.ellipse(32 * u, -16 * u, 42 * u, 15 * u, 0, 0, TAU); cx.fill();
+  if (gulp >= 0) { const bx = 70 * u - gulp * 45 * u, r = (14 + Math.sin(gulp * Math.PI) * 4) * u; cx.fillStyle = body; cx.beginPath(); cx.ellipse(bx, -16 * u, r * 1.3, r * 1.25, 0, 0, TAU); cx.fill() }
+  else if (eating && e >= 2.5 && e < 2.85) { cx.fillStyle = body; cx.beginPath(); cx.ellipse(25 * u, -14 * u, 20 * u, 20 * u, 0, 0, TAU); cx.fill() }
+  cx.fillStyle = belly; cx.beginPath(); cx.ellipse(34 * u, -7 * u, 34 * u, 6 * u, 0, 0, TAU); cx.fill();
+  cx.fillStyle = dark; for (let i = 0; i < 9; i++) { const sx = -20 * u + i * 9 * u, sy = i < 2 ? -18 * u + (2 - i) * 3 * u : -30 * u + Math.abs(i - 5) * 1.2 * u; cx.beginPath(); cx.moveTo(sx, sy + 4 * u); cx.lineTo(sx + 4 * u, sy - 3 * u); cx.lineTo(sx + 8 * u, sy + 4 * u); cx.fill() }
+  leg(22 * u, 0); leg(64 * u, Math.PI);
+  // head: lower jaw, then upper jaw hinged at the back
+  const hx = 70 * u, hy = -18 * u, a = open * .55;
+  cx.save(); cx.translate(hx, hy); cx.rotate(a * .35);
+  cx.fillStyle = belly; cx.beginPath(); cx.moveTo(0, 2 * u); cx.lineTo(40 * u, 4 * u); cx.quadraticCurveTo(44 * u, 8 * u, 38 * u, 10 * u); cx.lineTo(0, 12 * u); cx.fill();
+  cx.fillStyle = '#d84a4a'; cx.beginPath(); cx.moveTo(4 * u, 3 * u); cx.lineTo(36 * u, 5 * u); cx.lineTo(4 * u, 8 * u); cx.fill();
+  cx.fillStyle = '#fff'; for (let i = 0; i < 6; i++) { cx.beginPath(); cx.moveTo(8 * u + i * 5.5 * u, 4 * u); cx.lineTo(10.5 * u + i * 5.5 * u, -1 * u); cx.lineTo(13 * u + i * 5.5 * u, 4 * u); cx.fill() }
+  cx.restore();
+  cx.save(); cx.translate(hx, hy); cx.rotate(-a);
+  cx.fillStyle = body; cx.beginPath(); cx.moveTo(-6 * u, -12 * u); cx.quadraticCurveTo(20 * u, -12 * u, 44 * u, -4 * u); cx.quadraticCurveTo(50 * u, 0, 44 * u, 3 * u); cx.lineTo(-4 * u, 3 * u); cx.fill();
+  cx.fillStyle = '#fff'; for (let i = 0; i < 7; i++) { cx.beginPath(); cx.moveTo(6 * u + i * 5.5 * u, 2 * u); cx.lineTo(8.5 * u + i * 5.5 * u, 7 * u); cx.lineTo(11 * u + i * 5.5 * u, 2 * u); cx.fill() }
+  cx.fillStyle = dark; cx.beginPath(); cx.arc(42 * u, -4 * u, 1.6 * u, 0, TAU); cx.fill();
+  // eye
+  cx.fillStyle = body; cx.beginPath(); cx.arc(6 * u, -13 * u, 7 * u, 0, TAU); cx.fill();
+  if (eating && e > 1.15 && e < 2.8) { cx.strokeStyle = '#111'; cx.lineWidth = 1.6 * u; cx.beginPath(); cx.arc(7 * u, -15 * u, 4 * u, .2, Math.PI - .2); cx.stroke() }
+  else {
+    cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(7 * u, -14 * u, 5 * u, 0, TAU); cx.fill();
+    cx.fillStyle = '#ffd23f'; cx.beginPath(); cx.arc(8.5 * u, -14 * u, 3.2 * u, 0, TAU); cx.fill();
+    cx.fillStyle = '#111'; cx.beginPath(); cx.ellipse(8.5 * u, -14 * u, 1.1 * u, (eating && e < 1 ? 1.6 : 3) * u, 0, 0, TAU); cx.fill();
+  }
+  cx.restore();
+  cx.restore();
+}
+function drawKid(time) {
+  const x = G.kx ?? W * .9, u = Math.min(W, H * 1.6) / 900, p = G.croc, run = G.kmv, carry = runnerOn() && Object.values(hands).some(h => h.hold);
+  let y = GY - 4;
+  if (G.kidJump) y -= Math.abs(Math.sin(G.kidJump * 12)) * 40 * u;
+  if (run) y -= Math.abs(Math.sin(time * 16)) * 6 * u;
+  const e = chompT();
+  if (e >= 1 && e < 2.85) return;   // inside the alligator
+  const scared = (G.state === 'play' && p > .65) || (e >= 0 && e < 1), shiver = scared ? Math.sin(time * 40) * 2 * u : 0;
+  cx.save(); cx.translate(x + shiver, y);
+  const m = G.mouthPt;
+  if (m && e >= .4 && e < 1) {   // sucked into the mouth: slides, spins and shrinks
+    const k = ease((e - .4) / .6), s = 1 - k * .85;
+    cx.translate((m.x - x) * k, (m.y - y + 60 * u * s) * k); cx.rotate(-k * 2.2); cx.scale(s, s);
+  } else if (m && e >= 2.85) {   // burped out: flies in an arc back to his place
+    const k = ease((e - 2.85) / .6), s = .2 + k * .8;
+    cx.translate((m.x - x) * (1 - k), (m.y - y) * (1 - k) - Math.sin(k * Math.PI) * 80 * u); cx.rotate((1 - k) * 6); cx.scale(s, s);
+  }
+  const sucked = m && e >= .4, size = 132 * u;
+  let pose = 'stand', face, aim;
+  if (sucked) pose = 'eaten';
+  else if (G.state === 'win') pose = 'cheer';
+  else if (G.state === 'over') pose = 'sad';
+  else if (G.kidJump > 0) pose = 'jump';
+  else if (carry) { pose = 'grab'; aim = 2.9 }
+  else if (run) pose = 'run';
+  if (scared && !sucked) face = 'wow';
+  drawAvatar(cx, player.avatar, { x: 0, y: 0, size, pose, t: time, dir: run < 0 ? -1 : 1, face, aim });
+  cx.restore();
+}
+function drawHands(time) {
+  for (const [id, h] of Object.entries(hands)) {
+    if (id === 'm') continue;
+    const r = Math.max(18, S * .28), x = h.sx, y = Math.min(h.sy, H - r);
+    cx.fillStyle = '#ffffffaa'; cx.strokeStyle = id === 'R' || id === '1' ? '#e8552a' : '#2f8fd8'; cx.lineWidth = 5;
+    cx.beginPath(); cx.arc(x, y, h.hold ? S * .62 : r, 0, TAU); if (!h.hold) cx.fill(); cx.stroke();
+    if (fistMode(h)) { cx.font = `${r * 1.2}px system-ui,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; if (h.hold) { cx.font = `${r}px system-ui,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; cx.fillText('✊', x + S * .5, y - S * .5) } else cx.fillText(h.closed ? '✊' : '✋', x, y + 2); if (h.over && !h.hold) { cx.strokeStyle = '#ffd23f'; cx.lineWidth = 7; cx.beginPath(); cx.arc(x, y, r + 7, 0, TAU); cx.stroke() } }
+    if (h.dwell > 0 && !h.hold && !fistMode(h)) { cx.strokeStyle = '#2f8f3a'; cx.lineWidth = 9; cx.beginPath(); cx.arc(x, y, r + 7, -Math.PI / 2, -Math.PI / 2 + TAU * h.dwell / DWELL); cx.stroke() }
+    if (h.wrong > 0) { cx.strokeStyle = '#ff3b30'; cx.lineWidth = 9; cx.beginPath(); cx.arc(x, y, r + 7, -Math.PI / 2, -Math.PI / 2 + TAU * h.wrong / .45); cx.stroke() }
+  }
+}
+function drawFx() { for (const f of G.fx) { cx.globalAlpha = Math.max(0, f.life / f.max); cx.fillStyle = f.c; cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, TAU); cx.fill() } cx.globalAlpha = 1 }
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; const time = now / 1000;
+  track();
+  update(dt);
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (G.shake) cx.translate(rnd(-1, 1) * 14 * G.shake, rnd(-1, 1) * 14 * G.shake);
+  drawBg(); drawSlots(time); drawKid(time); drawCroc(time);
+  const order = [...G.blocks].sort((a, b) => !!a.hand - !!b.hand);
+  for (const b of order) drawBlock(b, time);
+  drawFx(); drawHands(time);
+  requestAnimationFrame(frame);
+}
+
+// ---------- camera ----------
+let video, landmarker, handLm, handImg, mpLib, mpFiles, lastVT = -1, lostT = 0;
+const status = t => $('status').textContent = t;
+async function startCamera() {
+  if (video?.srcObject) video.srcObject.getTracks().forEach(t => t.stop());
+  video ||= Object.assign(document.createElement('video'), { playsInline: true, muted: true });
+  video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: cfg.facing, width: { ideal: cfg.mode === 'body' && cfg.grip === 'fist' ? 1280 : 640 }, height: { ideal: cfg.mode === 'body' && cfg.grip === 'fist' ? 720 : 480 } }, audio: false });
+  await video.play();
+}
+async function loadModel() {
+  if (cfg.mode === 'body' && cfg.grip === 'fist' && landmarker && !handImg) { handImg = await make2(); return }
+  if (cfg.mode === 'hands' ? handLm : landmarker) return;
+  status(t('loading'));
+  mpLib ||= await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.mjs');
+  mpFiles ||= await mpLib.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm');
+  const make = async (Task, url, extra) => { const o = d => ({ baseOptions: { modelAssetPath: url, delegate: d }, runningMode: 'VIDEO', ...extra }); try { return await Task.createFromOptions(mpFiles, o('GPU')) } catch { return await Task.createFromOptions(mpFiles, o('CPU')) } };
+  if (cfg.mode === 'hands') handLm = await make(mpLib.HandLandmarker, 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task', { numHands: 2 });
+  else landmarker = await make(mpLib.PoseLandmarker, 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task', { numPoses: 1 });
+  if (cfg.mode === 'body' && cfg.grip === 'fist' && !handImg) handImg = await make2();
+}
+// a second hand detector that looks at a zoomed-in square around each wrist, to tell open hand from fist at 2-3 m
+async function make2() {
+  const o = d => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task', delegate: d }, runningMode: 'IMAGE', numHands: 1, minHandDetectionConfidence: .4 });
+  try { return await mpLib.HandLandmarker.createFromOptions(mpFiles, o('GPU')) } catch { return await mpLib.HandLandmarker.createFromOptions(mpFiles, o('CPU')) }
+}
+const crop = Object.assign(document.createElement('canvas'), { width: 224, height: 224 }), cropCx = crop.getContext('2d', { willReadFrequently: true });
+function fistNear(lm, wi, ei, vw, vh, sw) {
+  if (!handImg) return undefined;
+  const w = { x: lm[wi].x * vw, y: lm[wi].y * vh }, e = { x: lm[ei].x * vw, y: lm[ei].y * vh };
+  const c = { x: w.x + (w.x - e.x) * .45, y: w.y + (w.y - e.y) * .45 }, size = Math.max(sw * 1.2, 90);
+  cropCx.drawImage(video, c.x - size / 2, c.y - size / 2, size, size, 0, 0, 224, 224);
+  const r = handImg.detect(crop).landmarks?.[0];
+  return r ? fistOf(r) : undefined;
+}
+function setMode(m) { cfg.mode = m; store.set('mode', m); $('mBody').setAttribute('aria-checked', m === 'body'); $('mHands').setAttribute('aria-checked', m === 'hands'); $('howBody').hidden = m !== 'body'; $('howHands').hidden = m !== 'hands'; if (video && (landmarker || handLm)) loadModel() }
+$('mBody').onclick = () => setMode('body'); $('mHands').onclick = () => setMode('hands');
+const runnerOn = () => G.ctrl === 'cam' && cfg.mode === 'body';
+let paused = false;
+function pauseGame(settings) {
+  if (!G.ctrl) return;
+  if (!paused) { paused = true; G.paused = G.state; G.state = 'pause'; dropAll(); try { speechSynthesis.cancel() } catch {} }
+  $('pause').hidden = !!settings; $('start').hidden = !settings; $('pauseB').textContent = '▶';
+}
+function resume() { if (!paused) return; paused = false; G.state = G.paused; if (G.state === 'restart') ready(); $('pause').hidden = true; $('start').hidden = true; $('pauseB').textContent = '⏸'; last = performance.now() }
+$('pauseB').onclick = () => paused ? resume() : pauseGame();
+$('bResume').onclick = resume; $('bPSet').onclick = () => pauseGame(true);
+addEventListener('keydown', e => { if (!G.ctrl || e.target.closest?.('input,select,textarea')) return; if (['p', 'P', 'Escape', ' '].includes(e.key)) { e.preventDefault(); paused ? resume() : pauseGame() } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && G.ctrl && !paused) pauseGame() });
+function begin(ctrl) { audio(); mus.on = true; G.ctrl = ctrl; $('start').hidden = true; $('gear').style.display = $('pauseB').style.display = 'block'; if (paused) { resume(); return } ready() }
+$('bCam').onclick = async () => {
+  goFullscreen(); // phones: no address bar (needs this tap)
+  sfx.button(); say(' ');
+  try {
+    status(t('asking'));
+    await startCamera();
+    await loadModel();
+    status('');
+    try { await navigator.wakeLock?.request('screen') } catch {}
+    camCv.classList.toggle('show', cfg.prev);
+    if (G.ctrl !== 'cam') { paused = false; G.state = 'menu'; $('pauseB').textContent = '⏸' }
+    begin('cam');
+  } catch (e) {
+    status((e && e.name === 'NotAllowedError') ? t('blocked') : t('camErr', e?.message || e));
+  }
+};
+$('bMouse').onclick = () => { goFullscreen(); sfx.button(); say(' '); if (G.ctrl !== 'mouse') { paused = false; G.state = 'menu'; $('pauseB').textContent = '⏸' } begin('mouse') };
+$('gear').onclick = () => pauseGame(true);
+$('start').addEventListener('click', e => { if (e.target === $('start') && paused) resume() });
+$('pause').addEventListener('click', e => { if (e.target === $('pause')) resume() });
+
+// map a camera point (0..1, image coordinates) to the screen; the image is mirrored so the screen works like a mirror
+const toScreen = x => cfg.inv ? x : 1 - x;
+function track() {
+  if (G.ctrl !== 'cam' || !video || video.readyState < 2 || video.currentTime === lastVT) return;
+  if (!(cfg.mode === 'hands' ? handLm : landmarker)) return;
+  lastVT = video.currentTime;
+  const vw = video.videoWidth || 4, vh = video.videoHeight || 3, now = performance.now();
+  if (cfg.mode === 'hands') {
+    const res = handLm.detectForVideo(video, now), all = res.landmarks || [];
+    drawCam(null, all);
+    all.forEach((lm, i) => {
+      const c = [0, 5, 9, 13, 17].reduce((a, j) => ({ x: a.x + lm[j].x / 5, y: a.y + lm[j].y / 5 }), { x: 0, y: 0 });
+      const side = res.handedness?.[i]?.[0]?.categoryName || String(i);   // stable id per hand
+      const m = .18 / cfg.sens;
+      seeHand(side === 'Left' ? 'R' : side === 'Right' ? 'L' : side, clamp(toScreen((c.x - m) / (1 - 2 * m) * 1), 0, 1) * W, clamp((c.y - m) / (1 - 2 * m), 0, 1.05) * H, { fist: fistOf(lm) });
+    });
+    if (!all.length && (lostT += 1) === 60 && G.state === 'ready') flash(t('showHands'), 1600);
+    if (all.length) lostT = 0;
+    return;
+  }
+  const lm = landmarker.detectForVideo(video, now).landmarks?.[0];
+  drawCam(lm);
+  if (!lm) { if ((lostT += 1) === 60) flash(t('cantSee'), 1600); return }
+  lostT = 0;
+  const sh = { x: (lm[11].x + lm[12].x) / 2 * vw, y: (lm[11].y + lm[12].y) / 2 * vh }, sw = Math.max(20, Math.hypot((lm[11].x - lm[12].x) * vw, (lm[11].y - lm[12].y) * vh));
+  for (const [i, id, ei] of [[15, 'L', 13], [16, 'R', 14]]) {
+    const p = lm[i]; if ((p.visibility ?? 1) < .4) continue;
+    const dx = (p.x * vw - sh.x) / sw, dy = (p.y * vh - sh.y) / sw, k = cfg.sens;
+    let sx = .5 - dx / 4 * k; if (cfg.inv) sx = 1 - sx;
+    const sy = .55 + dy * .28 * k;
+    seeHand(id, clamp(sx, 0, 1) * W, clamp(sy, 0, 1.1) * H, cfg.grip === 'fist' && sy < 1 ? { fist: fistNear(lm, i, ei, vw, vh, sw) } : undefined);
+  }
+}
+const HBONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]];
+const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24]];
+function drawCam(lm, hl) {
+  if (!cfg.prev) return;
+  if (video.videoWidth && Math.abs(camCv.height - Math.round(camCv.width * video.videoHeight / video.videoWidth)) > 1) camCv.height = Math.round(camCv.width * video.videoHeight / video.videoWidth); // phones standing up give tall pictures
+  const w = camCv.width, h = camCv.height;
+  camCx.save(); camCx.translate(w, 0); camCx.scale(-1, 1);
+  camCx.drawImage(video, 0, 0, w, h);
+  camCx.strokeStyle = '#7ad05a'; camCx.lineWidth = 3; camCx.beginPath();
+  for (const hand of hl || []) for (const [a, b] of HBONES) { camCx.moveTo(hand[a].x * w, hand[a].y * h); camCx.lineTo(hand[b].x * w, hand[b].y * h) }
+  if (lm) for (const [a, b] of BONES) { camCx.moveTo(lm[a].x * w, lm[a].y * h); camCx.lineTo(lm[b].x * w, lm[b].y * h) }
+  camCx.stroke(); camCx.restore();
+}
+
+addEventListener('resize', resize);
+setMode(cfg.mode); applyLang(); resize(); hud(); requestAnimationFrame(frame);
+window.__G = G; window.__hands = hands; window.__seeHand = seeHand;
+// ---------- always-visible narration and music buttons (red stripe = off) ----------
+function soundButtons() {
+  $('spkB').classList.toggle('off', !cfg.speak); $('spkB').setAttribute('aria-pressed', !!cfg.speak);
+  $('musB').classList.toggle('off', vol.musicOff); $('musB').setAttribute('aria-pressed', !vol.musicOff);
+  $('spkB').setAttribute('aria-label', t('speakBtn')); $('musB').setAttribute('aria-label', t('musicBtn'));
+}
+function setMusicOff(off) { vol.musicOff = off; shared.set('musicOff', off); setVol(); soundButtons() }
+$('spkB').onclick = () => { cfg.speak = !cfg.speak; store.set('speak', cfg.speak); $('sSpeak').checked = cfg.speak; if (!cfg.speak) try { speechSynthesis.cancel() } catch {} $('spkB').blur(); soundButtons() };
+$('musB').onclick = () => { setMusicOff(!vol.musicOff); $('musB').blur() };
+document.querySelectorAll('.vMusic').forEach(el => el.addEventListener('input', () => { if (vol.musicOff && +el.value > 0) setMusicOff(false) }));
+$('sSpeak').addEventListener('change', soundButtons);
+var soundOk = true;
+soundButtons();
+}
+</script>
+</body>
+</html>

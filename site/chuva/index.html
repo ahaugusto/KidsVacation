@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Chuva de Letras</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1b2350;--accent:#e8552a;--sun:#ffd23f;--sky:#3a5bd0}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#1b2350;color:#fff;font:17px/1.4 "Baloo 2",system-ui,sans-serif;touch-action:none;user-select:none}
+canvas#g{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;top:10px;left:196px;display:flex;gap:8px;align-items:center;pointer-events:none;font-weight:800;font-size:clamp(18px,3vw,30px);text-shadow:0 2px 0 #0006}
+#hud .pill{background:#1b2350cc;border-radius:999px;padding:2px 16px}
+#cam{position:fixed;right:10px;bottom:10px;width:clamp(110px,16vw,200px);border-radius:14px;border:3px solid #fff;background:#000;display:none}
+#cam.show{display:block}
+#msg{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);font-weight:800;font-size:clamp(26px,5.5vw,64px);line-height:1.1;text-align:center;pointer-events:none;text-shadow:0 4px 0 #0009;white-space:pre}
+.panel{position:fixed;inset:0;display:grid;place-items:center;background:#1b2350e0;padding:16px;overflow:auto}
+.panel[hidden]{display:none}
+.card{background:#f1f4ff;color:var(--ink);border-radius:24px;padding:22px 24px;max-width:620px;width:100%;box-shadow:0 10px 0 #0005}
+.card h1{font-size:clamp(34px,7vw,52px);line-height:1.05;margin:0;color:var(--sky)}
+.card .sub{margin:0 0 8px;font-weight:800;color:#4a55a0}
+.card p{margin:6px 0}
+.card ol{margin:6px 0;padding-left:22px}
+button{font:inherit;font-weight:800;font-size:19px;border:0;border-radius:16px;padding:12px 20px;min-height:48px;cursor:pointer;background:var(--accent);color:#fff;box-shadow:0 4px 0 #a83716}
+button.alt,button.mode{background:#dde3fb;color:var(--ink);box-shadow:0 4px 0 #aab4e0}
+button.mode[aria-checked=true]{background:var(--ink);color:#fff;box-shadow:0 4px 0 #000}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+label{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:16px}
+select,input[type=range]{font:inherit;font-size:16px;flex:1}
+textarea{font:inherit;font-size:16px;width:100%;min-height:64px;border-radius:12px;border:2px solid #aab4e0;padding:8px}
+details{margin-top:10px}
+summary{cursor:pointer;font-weight:800}
+#status{font-size:15px;color:#4a5070;min-height:1.4em}
+#gear,#pauseB{position:fixed;top:10px;right:12px;width:48px;height:48px;padding:0;border-radius:50%;font-size:24px;display:none}
+#pauseB{right:68px}
+#dropB{position:fixed;right:14px;bottom:14px;width:76px;height:76px;padding:0;border-radius:50%;font-size:34px;display:none}
+a.back{color:var(--sky);font-weight:800}
+.home{position:fixed;top:10px;left:12px;z-index:30;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:26px;line-height:1;text-decoration:none;background:#fff;color:var(--ink);box-shadow:0 4px 0 #0005}
+.home:active{transform:translateY(3px);box-shadow:0 1px 0 #0005}
+.snd{position:fixed;top:10px;left:72px;z-index:30;width:52px;height:52px;min-height:0;padding:0;border:0;border-radius:50%;font-size:24px;line-height:1;background:#fff;color:var(--ink);box-shadow:0 4px 0 #0005;cursor:pointer}
+.snd.mus{left:132px}
+.snd:active{transform:translateY(3px);box-shadow:0 1px 0 #0005}
+@media (max-width:620px){.hud,#hud{top:70px;left:12px;right:12px;justify-content:flex-start;flex-wrap:wrap}}
+.snd.off{background:#ffd9d2}
+.snd.off::after{content:"";position:absolute;left:9px;right:9px;top:50%;height:4px;margin-top:-2px;background:#d4351c;border-radius:2px;transform:rotate(-45deg)}
+</style>
+<link rel="stylesheet" href="../shared/ui/mobile.css">
+</head>
+<body>
+<canvas id="g"></canvas>
+<div id="hud"><span class="pill" id="score">⭐ 0</span><span class="pill" id="lives">♥♥♥</span></div>
+<canvas id="cam" width="320" height="240"></canvas>
+<div id="msg"></div>
+<a id="home" class="home" href="../" aria-label="Voltar ao menu dos jogos" title="Voltar ao menu dos jogos">🏠</a>
+<button id="spkB" class="snd spk" type="button" aria-label="Ligar ou desligar a narração">🗣️</button>
+<button id="musB" class="snd mus" type="button" aria-label="Ligar ou desligar a música">🎵</button>
+<button id="pauseB" class="alt" aria-label="Pausar">⏸</button>
+<button id="gear" class="alt" aria-label="Ajustes">⚙</button>
+<button id="dropB" class="alt" aria-label="Descer">⬇</button>
+
+<div class="panel" id="pause" hidden>
+  <div class="card" style="text-align:center;max-width:440px">
+    <h1 data-i="paused"></h1>
+    <div class="row" style="justify-content:center">
+      <button id="bResume" data-i="resume"></button>
+      <button id="bRestart" class="alt" data-i="restart"></button>
+      <button id="bPSet" class="alt" data-i="settings"></button>
+    </div>
+    <div style="text-align:left">
+    <label><span data-i="level"></span> <select class="sLevel"><option value="0" data-i="lv0"></option><option value="1" data-i="lv1"></option><option value="2" data-i="lv2"></option><option value="3" data-i="lv3"></option></select></label>
+    <label><span data-i="speed"></span> <select class="sSpeed"><option value="0.5" data-i="sp0"></option><option value="0.75" data-i="sp1"></option><option value="1" data-i="sp2"></option><option value="1.35" data-i="sp3"></option><option value="1.8" data-i="sp4"></option></select></label>
+    <label><span data-i="count"></span> <select class="sCount"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+    <p id="restartNote" data-i="restartNote" style="font-size:14px;color:#a83716" hidden></p>
+    </div>
+    <label style="justify-content:center"><span data-i="music"></span> <input class="vMusic" type="range" min="0" max="1" step="0.05"></label>
+    <label style="justify-content:center"><span data-i="sfx"></span> <input class="vSfx" type="range" min="0" max="1" step="0.05"></label>
+    <p><a class="back" href="../" data-i="back"></a></p>
+  </div>
+</div>
+
+<div class="panel" id="start">
+  <div class="card">
+    <div class="row lang" role="radiogroup" aria-label="Idioma / Language" style="margin:0 0 8px;justify-content:flex-end">
+      <button class="mode" type="button" role="radio" data-lang="pt">🇧🇷 Português</button>
+      <button class="mode" type="button" role="radio" data-lang="en">🇺🇸 English</button>
+    </div>
+    <h1 data-i="title"></h1>
+    <p class="sub" data-i="sub"></p>
+    <p data-i="intro"></p>
+    <div class="row" role="radiogroup">
+      <button id="mBody" class="mode" type="button" role="radio" data-i="mBody"></button>
+      <button id="mHands" class="mode" type="button" role="radio" data-i="mHands"></button>
+    </div>
+    <ol id="howBody"><li data-i="hb1"></li><li data-i="hb2"></li><li data-i="hb3"></li></ol>
+    <ol id="howHands" hidden><li data-i="hh1"></li><li data-i="hh2"></li><li data-i="hh3"></li></ol>
+    <label><span data-i="level"></span> <select class="sLevel"><option value="0" data-i="lv0"></option><option value="1" data-i="lv1"></option><option value="2" data-i="lv2"></option><option value="3" data-i="lv3"></option></select></label>
+    <label><span data-i="speed"></span> <select class="sSpeed"><option value="0.5" data-i="sp0"></option><option value="0.75" data-i="sp1"></option><option value="1" data-i="sp2"></option><option value="1.35" data-i="sp3"></option><option value="1.8" data-i="sp4"></option></select></label>
+    <label><span data-i="count"></span> <select class="sCount"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+    <div class="row">
+      <button id="bCam" data-i="cam"></button>
+      <button id="bMouse" class="alt" data-i="mouse"></button>
+    </div>
+    <details>
+      <summary data-i="settings"></summary>
+      <label><span data-i="voice"></span> <select id="sVoice"></select> <button id="bTest" class="alt" type="button" data-i="test" style="padding:6px 12px;min-height:40px;font-size:16px"></button></label>
+      <label><span data-i="rate"></span> <input id="sRate" type="range" min="0.6" max="1.3" step="0.05"></label>
+      <label><span data-i="music"></span> <input class="vMusic" type="range" min="0" max="1" step="0.05"></label>
+      <label><span data-i="sfx"></span> <input class="vSfx" type="range" min="0" max="1" step="0.05"></label>
+      <label><span data-i="camera"></span> <select id="sFacing"><option value="user" data-i="front"></option><option value="environment" data-i="rear"></option></select></label>
+      <label><span data-i="step"></span> <input id="sSens" type="range" min="0.6" max="1.8" step="0.1"></label>
+      <label><input id="sSpeak" type="checkbox"> <span data-i="speak"></span></label>
+      <label><input id="sLetters" type="checkbox"> <span data-i="sayLetters"></span></label>
+      <label><input id="sInv" type="checkbox"> <span data-i="inv"></span></label>
+      <label><input id="sPrev" type="checkbox"> <span data-i="prev"></span></label>
+      <label style="display:block"><span data-i="words"></span><textarea id="sWords"></textarea></label>
+    </details>
+    <p data-i="keys" style="font-size:14px;color:#4a5070"></p>
+    <p id="status"></p>
+    <p><a class="back" href="../" data-i="back"></a></p>
+  </div>
+</div>
+
+<script type="module">
+import { goFullscreen, pixelRatio } from '../shared/ui/mobile.js';
+{
+const $ = id => document.getElementById(id);
+const cv = $('g'), cx = cv.getContext('2d');
+const camCv = $('cam'), camCx = camCv.getContext('2d');
+const store = { get(k, d) { try { const v = localStorage.getItem('chuva.' + k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem('chuva.' + k, JSON.stringify(v)) } catch {} } };
+const shared = { get(k, d) { try { const v = localStorage.getItem('jogos.' + k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem('jogos.' + k, JSON.stringify(v)) } catch {} } };
+const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---------- language (shared by all the games on this site) ----------
+let lang = (new URLSearchParams(location.search).get('lang') || shared.get('lang', 'pt')) === 'en' ? 'en' : 'pt';
+shared.set('lang', lang);
+const TX = {
+  pt: {
+    title: 'Chuva de Letras', sub: 'As letras caem do céu. Junte e forme palavras!',
+    intro: 'Cada letra cai devagar. Leve a letra para a esquerda ou para a direita e encaixe as letras para formar as palavras das figuras, lendo da esquerda para a direita ou de cima para baixo. Para ela descer rápido, arraste o dedo para baixo. Quando uma palavra de verdade aparece, ela brilha: aperte nela e ela explode!',
+    mBody: 'Corpo inteiro', mHands: 'Mão perto da câmera',
+    hb1: 'Apoie o celular parado, virado para a criança, a uns 2 a 3 metros. Da cabeça até a cintura tem que aparecer.',
+    hb2: '<b>Ande para os lados</b>: a letra vai junto com você. Ela desce devagarinho; para descer rápido, <b>levante a mão e feche</b>.',
+    hb3: 'Quando uma palavra brilhar, <b>levante a mão</b>, leve a bolinha até a palavra e <b>segure parado</b> um pouquinho: BUM!',
+    hh1: 'Apoie o celular parado, de frente para a mão, a uns 40 a 80 cm.',
+    hh2: 'Mexa a mão para os lados e a letra vai junto. <b>Feche a mão</b> para ela descer rápido; abra para voltar ao normal.',
+    hh3: 'Quando uma palavra brilhar, leve a mão até ela e <b>segure parado</b> um pouquinho: BUM!',
+    level: 'Nível', lv0: 'Fácil: palavras de 3 e 4 letras', lv1: 'Médio: 4 a 6 letras, com letras extras', lv2: 'Difícil: 5 a 10 letras, fora de ordem', lv3: 'Minhas palavras',
+    cam: 'Ligar a câmera', mouse: 'Jogar com o dedo, mouse ou teclado', settings: 'Ajustes',
+    voice: 'Voz', test: 'Ouvir', auto: 'Automática (a mais natural)', rate: 'Velocidade da fala', music: 'Música', sfx: 'Efeitos', speed: 'Velocidade da queda', sp0: 'Bem devagar', sp1: 'Devagar', sp2: 'Normal', sp3: 'Rápida', sp4: 'Muito rápida', count: 'Palavras ao mesmo tempo', restart: 'Recomeçar', restartNote: 'O nível novo começa quando você continuar.',
+    camera: 'Câmera', front: 'Frontal (selfie)', rear: 'Traseira', step: 'Tamanho do passo para o lado',
+    speak: 'Narrador fala as palavras', sayLetters: 'Falar cada letra que cai', inv: 'Inverter esquerda e direita', prev: 'Mostrar a câmera no canto',
+    words: 'Minhas palavras (separe por vírgula, até 10 letras; use com o nível "Minhas palavras")', wordsPh: 'RAEL, MAMÃE, PAPAI, ESCOLA',
+    back: '← Voltar para os jogos', home: 'Voltar ao menu dos jogos', speakBtn: 'Ligar ou desligar a narração', musicBtn: 'Ligar ou desligar a música', paused: 'Pausado', resume: 'Continuar', pause: 'Pausar', drop: 'Descer',
+    go: 'VAI!', again: 'DE NOVO', tapGo: 'Toque em VAI!', holdGo: 'Levante a mão e segure\na bolinha em cima do VAI!',
+    spell: 'Forme as palavras:', next: 'Próxima', best: 'Recorde',
+    sayTarget: w => 'Forme a palavra ' + w, sayTargets: ws => 'Forme as palavras ' + ws.slice(0, -1).join(', ') + ' e ' + ws[ws.length - 1], praise: ['Muito bem!', 'Isso aí!', 'Arrasou!', 'Boa, Rael!', 'Que legal!'], extra: 'Palavra extra!', combo: 'Combo!',
+    glowTap: 'A palavra brilhou!\nToque nela!', glowHold: 'A palavra brilhou!\nSegure a mão em cima dela!', glowKey: 'A palavra brilhou!\nAperte Enter!',
+    full: 'Encheu!', over: (n, s, b) => `Fim de jogo!\n${n} ${n === 1 ? 'palavra' : 'palavras'}, ${s} pontos\nRecorde: ${b}`,
+    cantSee: 'Cadê você?\nFique de frente para a câmera', showHand: 'Mostre a mão para a câmera', testPhrase: 'Oi, Rael! Vamos formar palavras? Gato, bola, estrela!',
+    loading: 'Baixando o detector de movimentos (cerca de 8 MB)...', asking: 'Pedindo permissão para usar a câmera...',
+    blocked: 'A câmera foi bloqueada. Libere a câmera para este site nas permissões do navegador e tente de novo.',
+    camErr: m => 'Não consegui ligar a câmera: ' + m + '. A página precisa estar aberta em um endereço https.',
+    noVoice: 'Este navegador não tem vozes em português.', keys: 'Teclado: ← → move, ↓ desce, espaço solta, Enter explode a palavra'
+  },
+  en: {
+    title: 'Letter Rain', sub: 'Letters fall from the sky. Put them together to make words!',
+    intro: 'Each letter falls slowly. Move it left or right and line the letters up to spell the words in the pictures, reading left to right or top to bottom. Drag your finger down to make it fall fast. When a real word shows up it glows: press it and it explodes!',
+    mBody: 'Full body', mHands: 'Hand near the camera',
+    hb1: 'Stand the phone still, facing the child, about 2 to 3 meters (7 to 10 feet) away. Head to waist must be in view.',
+    hb2: '<b>Step left or right</b>: the letter moves with you. It falls slowly; to make it fast, <b>raise your hand and close it</b>.',
+    hb3: 'When a word glows, <b>raise your hand</b>, move the ball onto the word and <b>hold still</b> for a moment: BOOM!',
+    hh1: 'Stand the phone still, facing your hand, about 40 to 80 cm (1.5 to 2.5 feet) away.',
+    hh2: 'Move your hand left and right and the letter follows. <b>Close your hand</b> to make it fall fast; open it to slow down.',
+    hh3: 'When a word glows, move your hand onto it and <b>hold still</b> for a moment: BOOM!',
+    level: 'Level', lv0: 'Easy: 3 and 4 letter words', lv1: 'Medium: 4 to 6 letters, extra letters', lv2: 'Hard: 5 to 10 letters, mixed up', lv3: 'My words',
+    cam: 'Turn on the camera', mouse: 'Play with finger, mouse or keyboard', settings: 'Settings',
+    voice: 'Voice', test: 'Listen', auto: 'Automatic (most natural)', rate: 'Speech speed', music: 'Music', sfx: 'Sound effects', speed: 'Falling speed', sp0: 'Very slow', sp1: 'Slow', sp2: 'Normal', sp3: 'Fast', sp4: 'Very fast', count: 'Words at the same time', restart: 'Start over', restartNote: 'The new level starts when you resume.',
+    camera: 'Camera', front: 'Front (selfie)', rear: 'Back', step: 'Size of a side step',
+    speak: 'Narrator says the words', sayLetters: 'Say each falling letter', inv: 'Swap left and right', prev: 'Show the camera in the corner',
+    words: 'My words (comma separated, up to 10 letters; use with the "My words" level)', wordsPh: 'RAEL, MOM, DAD, SCHOOL',
+    back: '← Back to the games', home: 'Back to the games menu', speakBtn: 'Turn the narration on or off', musicBtn: 'Turn the music on or off', paused: 'Paused', resume: 'Resume', pause: 'Pause', drop: 'Drop',
+    go: 'GO!', again: 'AGAIN', tapGo: 'Tap GO!', holdGo: 'Raise your hand and hold\nthe ball on GO!',
+    spell: 'Spell these words:', next: 'Next', best: 'Best',
+    sayTarget: w => 'Spell ' + w, sayTargets: ws => 'Spell ' + ws.slice(0, -1).join(', ') + ' and ' + ws[ws.length - 1], praise: ['Great job!', 'Awesome!', 'You did it!', 'Way to go, Rael!', 'Super!'], extra: 'Bonus word!', combo: 'Combo!',
+    glowTap: 'A word is glowing!\nTap it!', glowHold: 'A word is glowing!\nHold your hand on it!', glowKey: 'A word is glowing!\nPress Enter!',
+    full: 'Too full!', over: (n, s, b) => `Game over!\n${n} ${n === 1 ? 'word' : 'words'}, ${s} points\nBest: ${b}`,
+    cantSee: "Where are you?\nStand facing the camera", showHand: 'Show your hand to the camera', testPhrase: "Hi Rael! Let's make some words. Cat, ball, star!",
+    loading: 'Downloading the motion detector (about 8 MB)...', asking: 'Asking permission to use the camera...',
+    blocked: 'The camera was blocked. Allow the camera for this site in the browser permissions and try again.',
+    camErr: m => "Couldn't turn on the camera: " + m + '. The page must be opened from an https address.',
+    noVoice: 'This browser has no English voices.', keys: 'Keyboard: ← → move, ↓ faster, space drops, Enter pops the word'
+  }
+};
+const t = (k, ...a) => { const v = TX[lang][k]; return typeof v === 'function' ? v(...a) : v ?? k };
+const lower = w => w.toLocaleLowerCase(lang === 'en' ? 'en' : 'pt-BR');
+function applyLang() {
+  document.documentElement.lang = lang === 'en' ? 'en' : 'pt-BR'; document.title = t('title');
+  document.querySelectorAll('[data-i]').forEach(el => { el.innerHTML = t(el.dataset.i) });
+  $('sWords').placeholder = t('wordsPh'); $('pauseB').setAttribute('aria-label', t('pause')); $('gear').setAttribute('aria-label', t('settings')); $('home').setAttribute('aria-label', t('home')); $('home').title = t('home'); if (soundOk) soundButtons(); $('dropB').setAttribute('aria-label', t('drop'));
+  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-checked', b.dataset.lang === lang));
+  fillVoices(); buildDict();
+  if (G.targets?.length && G.state === 'play') fillTargets(true)
+}
+document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = b.dataset.lang; shared.set('lang', lang); applyLang(); if (G.ctrl && G.state !== 'play') ready() });
+
+// ---------- voices ----------
+const goodVoice = v => /natural|neural|online|google|premium|enhanced|siri/i.test(v.name) ? 1 : 0;
+function langVoices() {
+  if (!window.speechSynthesis) return [];
+  const re = lang === 'en' ? /^en/i : /^pt/i, home = lang === 'en' ? /US/i : /BR/i;
+  return speechSynthesis.getVoices().filter(v => re.test(v.lang)).sort((a, b) => goodVoice(b) - goodVoice(a) || home.test(b.lang) - home.test(a.lang) || b.localService - a.localService);
+}
+function pickVoice() { const vs = langVoices(), name = shared.get('voice.' + lang, ''); return vs.find(v => v.name === name) || vs[0] }
+function fillVoices() {
+  const sel = $('sVoice'), vs = langVoices(), cur = shared.get('voice.' + lang, '');
+  sel.textContent = '';
+  sel.append(new Option(vs.length ? t('auto') : t('noVoice'), ''));
+  for (const v of vs) { const o = new Option(v.name + (goodVoice(v) ? ' ★' : ''), v.name); o.selected = v.name === cur; sel.append(o) }
+}
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = fillVoices;
+
+// ---------- words ----------
+// targets: the word in the picture that the letters are fed for. Written with accents; the blocks use the plain letters.
+const TARGETS = {
+  pt: [
+    ['SOL☀️', 'LUA🌙', 'OVO🥚', 'UVA🍇', 'MEL🍯', 'REI🤴', 'MAR🌊', 'PÃO🍞', 'GATO🐱', 'PATO🦆', 'SAPO🐸', 'BOLA⚽', 'CASA🏠', 'VACA🐮', 'LOBO🐺', 'FOCA🦭', 'DADO🎲', 'PIPA🪁', 'BOTA🥾', 'FADA🧚', 'NAVE🚀', 'RATO🐭', 'BOLO🎂', 'URSO🐻', 'LEÃO🦁', 'RAEL🧒'],
+    ['PEIXE🐟', 'PORCO🐷', 'CARRO🚗', 'PIZZA🍕', 'LIVRO📖', 'TIGRE🐯', 'ZEBRA🦓', 'BARCO⛵', 'TREM🚂', 'FLOR🌸', 'PERA🍐', 'MILHO🌽', 'CHAVE🔑', 'DENTE🦷', 'FOGO🔥', 'NUVEM☁️', 'BANANA🍌', 'CAVALO🐴', 'COELHO🐰', 'MACACO🐵', 'CORUJA🦉', 'PANDA🐼', 'COBRA🐍', 'ROBÔ🤖'],
+    ['ESTRELA⭐', 'CACHORRO🐶', 'GIRAFA🦒', 'ELEFANTE🐘', 'FOGUETE🚀', 'MORANGO🍓', 'ABACAXI🍍', 'CAMELO🐫', 'PINGUIM🐧', 'TOMATE🍅', 'CENOURA🥕', 'SAPATO👟', 'TUBARÃO🦈', 'PALHAÇO🤡', 'POLVO🐙', 'DRAGÃO🐉', 'BALEIA🐳', 'TARTARUGA🐢', 'BORBOLETA🦋', 'DINOSSAURO🦕']
+  ],
+  en: [
+    ['CAT🐱', 'DOG🐶', 'SUN☀️', 'BUS🚌', 'PIG🐷', 'COW🐮', 'HAT🎩', 'BEE🐝', 'FOX🦊', 'OWL🦉', 'EGG🥚', 'CAR🚗', 'KEY🔑', 'ANT🐜', 'BALL⚽', 'FISH🐟', 'DUCK🦆', 'FROG🐸', 'CAKE🎂', 'BOOK📖', 'STAR⭐', 'MOON🌙', 'TREE🌳', 'BIRD🐦', 'BEAR🐻', 'LION🦁', 'RAEL🧒'],
+    ['APPLE🍎', 'HORSE🐴', 'TIGER🐯', 'ZEBRA🦓', 'PANDA🐼', 'MOUSE🐭', 'SHEEP🐑', 'TRAIN🚂', 'PIZZA🍕', 'HOUSE🏠', 'CLOUD☁️', 'GRAPE🍇', 'SNAKE🐍', 'WHALE🐳', 'TRUCK🚚', 'BANANA🍌', 'MONKEY🐵', 'RABBIT🐰', 'ROCKET🚀', 'TURTLE🐢', 'CHEESE🧀', 'FLOWER🌸', 'ROBOT🤖'],
+    ['ELEPHANT🐘', 'GIRAFFE🦒', 'PENGUIN🐧', 'DOLPHIN🐬', 'DRAGON🐉', 'OCTOPUS🐙', 'TOMATO🍅', 'CARROT🥕', 'RAINBOW🌈', 'PUMPKIN🎃', 'CHICKEN🐔', 'BICYCLE🚲', 'UMBRELLA☂️', 'DINOSAUR🦕', 'BUTTERFLY🦋']
+  ]
+};
+// more real words the board recognises when the child builds them by accident (kid-friendly only)
+const EXTRA = {
+  pt: 'céu rio boi gol luz paz ave asa cão chá dia mão avô avó tia tio sal pé? fio cor dez ler rir voo bebê mamãe papai vovó vovô amor amigo bicho boca olho nariz dedo perna braço cabelo copo prato garfo mesa cama porta janela sofá roda rua praia areia onda ilha lago mato árvore folha fruta suco leite queijo arroz feijão sopa doce bala caju coco limão melão manga uva milho ovo onça jacaré tatu arara galo pinto cabra ovelha burro abelha formiga aranha lesma peru pombo ganso cisne tucano gorila papel tinta cola caixa chapéu anel sino tambor piano apito balão boneca pião avião ônibus moto navio trator chuva vento neve gelo raio pedra terra azul verde rosa roxo preto branco cinza dois três seis sete oito nove cinco pular correr comer beber nadar voar andar pintar cantar dançar feliz bom boa alto novo nova lindo legal sapo fada rei mar lua sol bolo bola pato gato rato casa dado lata pipa vela tela mala tatu nada nave cara faca foca loja lixo luva mapa meia mola muro noite dia hoje pai mãe filho filha festa jogo time gola bota bico pena pano saco bolsa barco barra cubo dente gelo gema ninho ovos patas'.split(' '),
+  en: 'cup bed box toy pen map jam red sky sea run hop fun big hug mom dad zoo ice pie bun ear eye arm leg toe log mud web fly yes art bag bat hen pot sit top win yay milk door kite rain snow ship shoe sock hand foot nose hair blue pink gold king seal goat lamb crab worm wolf deer farm park sand rock leaf corn pear plum lime rice soup cook bread green black white brown happy jump play swim sing read ride smile water juice candy cookie drum piano queen castle bridge garden spider beach ocean river plant baby friend tooth chair table clock phone light sleep dance cat dog sun bus pig cow hat bee fox owl egg car key ant ball fish duck frog cake book star moon tree bird bear lion boat home love kind nice good fast slow tall wet hot cold one two three four five six seven eight nine ten bell coat drop fire gift hill lake nest pool ring sail team toad wave wind wing yarn'.split(' ')
+};
+const plain = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z]/g, '');
+const split = s => { const m = s.match(/^([A-ZÀ-Ý]+)(.*)$/u); return { w: m ? m[1] : s, pic: m && m[2] ? m[2] : '' } };
+let DICT = new Map();   // plain key -> { w: spelled word with accents, pic }
+function buildDict() {
+  DICT = new Map();
+  for (const w of EXTRA[lang]) { const k = plain(w); if (k.length >= 3 && !w.includes('?')) DICT.set(k, { w: w.toLocaleUpperCase('pt-BR'), pic: '' }) }
+  for (const lv of TARGETS[lang]) for (const s of lv) { const o = split(s); DICT.set(plain(o.w), o) }
+  for (const o of customWords()) if (!DICT.has(o.k)) DICT.set(o.k, { w: o.w, pic: '' });
+}
+function customWords() { return ($('sWords').value || '').split(/[,;\n]+/).map(s => s.trim().toLocaleUpperCase('pt-BR').replace(/[^A-ZÀ-Ý]/gu, '')).map(w => ({ w, k: plain(w), pic: '' })).filter(o => o.k.length >= 2 && o.k.length <= 10) }
+const LEVEL = [{ fall: 1.7, extra: 0, cols: 7 }, { fall: 1.4, extra: .3, cols: 8 }, { fall: 1.15, extra: .35, cols: 10 }, { fall: 1.5, extra: .15, cols: 8 }];   // seconds per row
+const COMMON = { pt: 'AAAEEEIIOOOUUSRRNMTLCDP', en: 'AAEEEIIOOUTTSRNLHDCMP' };
+
+// ---------- settings ----------
+const cfg = { facing: store.get('facing', 'user'), sens: store.get('sens', 1), inv: store.get('inv', false), prev: store.get('prev', true), mode: store.get('mode', 'body'), speak: store.get('speak', true), letters: store.get('letters', true), level: store.get('level', 0), words: store.get('words', ''), speed: store.get('speed', 1), count: store.get('count', 2) };
+cfg.speed = [.5, .75, 1, 1.35, 1.8].reduce((a, b) => Math.abs(b - cfg.speed) < Math.abs(a - cfg.speed) ? b : a);
+$('sFacing').value = cfg.facing; $('sSens').value = cfg.sens; $('sInv').checked = cfg.inv; $('sPrev').checked = cfg.prev; $('sSpeak').checked = cfg.speak; $('sLetters').checked = cfg.letters; $('sWords').value = cfg.words; 
+$('sFacing').onchange = e => { cfg.facing = e.target.value; store.set('facing', cfg.facing); if (video) startCamera() };
+$('sSens').oninput = e => { cfg.sens = +e.target.value; store.set('sens', cfg.sens) };
+$('sInv').onchange = e => { cfg.inv = e.target.checked; store.set('inv', cfg.inv) };
+$('sSpeak').onchange = e => { cfg.speak = e.target.checked; store.set('speak', cfg.speak) };
+$('sLetters').onchange = e => { cfg.letters = e.target.checked; store.set('letters', cfg.letters) };
+function syncSel(cls, key, num, after) {
+  const els = document.querySelectorAll('.' + cls);
+  els.forEach(el => { el.value = String(cfg[key]); el.onchange = () => { cfg[key] = num(el.value); store.set(key, cfg[key]); els.forEach(o => o.value = el.value); after?.() } });
+}
+let needRestart = false;
+const gameRule = () => { if (G.ctrl && G.state === 'play') { needRestart = true; $('restartNote').hidden = false } };
+syncSel('sLevel', 'level', Number, () => { gameRule(); if (cfg.level === 3 && !customWords().length) { $('start').querySelector('details').open = true; $('sWords').focus() } });
+syncSel('sSpeed', 'speed', Number);
+syncSel('sCount', 'count', Number, gameRule);
+$('sWords').oninput = e => { cfg.words = e.target.value; store.set('words', cfg.words); buildDict() };
+$('sRate').value = shared.get('rate', 1);
+$('sRate').oninput = e => shared.set('rate', +e.target.value);
+$('sVoice').onchange = e => { shared.set('voice.' + lang, e.target.value); say(t('testPhrase')) };
+$('bTest').onclick = () => { audio(); say(t('testPhrase')) };
+$('sPrev').onchange = e => { cfg.prev = e.target.checked; store.set('prev', cfg.prev); camCv.classList.toggle('show', cfg.prev && !!video) };
+
+// ---------- sound: effects and our own soundtrack, made with the Web Audio API ----------
+const vol = { musicOff: shared.get('musicOff', false), music: shared.get('music', .5), sfx: shared.get('sfx', .8) };
+let ac, master, musicG, sfxG, noiseBuf;
+function audio() {
+  if (!ac) {
+    ac = new AudioContext(); master = ac.createGain(); master.connect(ac.destination);
+    musicG = ac.createGain(); sfxG = ac.createGain(); musicG.connect(master); sfxG.connect(master); setVol();
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+function setVol() { if (ac) { musicG.gain.value = (vol.musicOff ? 0 : vol.music) * .5; sfxG.gain.value = vol.sfx } }
+document.querySelectorAll('.vMusic').forEach(el => { el.value = vol.music; el.oninput = () => { vol.music = +el.value; shared.set('music', vol.music); setVol(); document.querySelectorAll('.vMusic').forEach(o => o.value = vol.music) } });
+document.querySelectorAll('.vSfx').forEach(el => { el.value = vol.sfx; el.oninput = () => { vol.sfx = +el.value; shared.set('sfx', vol.sfx); setVol(); document.querySelectorAll('.vSfx').forEach(o => o.value = vol.sfx); sfx.land() } });
+function tone(f, t0, d, type, v, dest, f2, lp) {
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + d);
+  g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + .012); g.gain.exponentialRampToValueAtTime(.0001, t0 + d);
+  let n = o; if (lp) { const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = lp; o.connect(fl); n = fl }
+  n.connect(g).connect(dest); o.start(t0); o.stop(t0 + d + .02);
+}
+function noise(t0, d, v, dest, hp = 1000, type = 'highpass') {
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseBuf; f.type = type; f.frequency.value = hp;
+  g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + d); s.connect(f).connect(g).connect(dest); s.start(t0); s.stop(t0 + d + .02);
+}
+function beep(f, d = .08, type = 'square', v = .06, f2, when = 0) { try { audio(); tone(f, ac.currentTime + when, d, type, v * 1.6, sfxG, f2) } catch {} }
+const tune = (n, gap = .11, type = 'triangle') => n.forEach((f, i) => beep(f, .16, type, .07, null, i * gap));
+const sfx = {
+  move() { beep(660, .04, 'sine', .04) },
+  land() { beep(240, .09, 'triangle', .1, 140); try { noise(ac.currentTime, .05, .2, sfxG, 900, 'lowpass') } catch {} },
+  spawn() { beep(900, .12, 'sine', .04, 1300) },
+  glow() { tune([784, 988, 1175, 1568], .07, 'sine') },
+  boom(n = 4) { try { audio(); const t0 = ac.currentTime; noise(t0, .5, .6, sfxG, 700, 'lowpass'); tone(160, t0, .4, 'sawtooth', .16, sfxG, 40); for (let i = 0; i < n; i++) tone(880 + i * 180, t0 + .08 + i * .05, .16, 'triangle', .07, sfxG) } catch {} },
+  win() { tune([523, 659, 784, 1047, 1319, 1568], .08); beep(2093, .5, 'sine', .04, null, .5) },
+  full() { beep(300, .2, 'square', .07, 150); beep(200, .3, 'square', .07, 90, .18) },
+  over() { tune([392, 349, 330, 262], .22, 'triangle') },
+  button() { tune([660, 880], .07) },
+  tick() { beep(1300, .03, 'square', .02) }
+};
+// a bouncy 4-bar loop (F, Dm, Bb, C) that speeds up a little when the board gets full
+const MEL = [77, 0, 81, 84, 81, 0, 79, 77, 74, 0, 77, 81, 79, 77, 74, 0, 70, 74, 77, 0, 82, 81, 79, 77, 72, 0, 76, 79, 84, 0, 79, 76];
+const ROOTS = [53, 50, 46, 48];
+const hz = n => 440 * Math.pow(2, (n - 69) / 12);
+const mus = { on: false, step: 0, next: 0 };
+function musicTick() {
+  if (!ac || !mus.on || paused || vol.music <= 0 || vol.musicOff) { if (ac) mus.next = 0; return }
+  const tension = G.state === 'play' ? clamp((G.height - .55) * 2.5, 0, 1) : 0, calm = G.state !== 'play';
+  const st = 60 / (calm ? 90 : 108 + tension * 30) / 2;
+  if (mus.next < ac.currentTime) mus.next = ac.currentTime + .05;
+  while (mus.next < ac.currentTime + .2) {
+    const i = mus.step % 32, bar = i >> 3, b8 = i % 8, t0 = mus.next, root = ROOTS[bar];
+    if (b8 % 2 === 0 || tension > .4) tone(hz(root - 12 + (b8 === 4 ? 7 : 0)), t0, st * .95, 'triangle', .3, musicG);
+    if (b8 === 0 || b8 === 4) for (const iv of bar === 1 ? [0, 3, 7] : [0, 4, 7]) tone(hz(root + 12 + iv), t0, st * 3.8, 'sine', .05, musicG);
+    if (!calm || i % 2 === 0) { const n = MEL[i]; if (n) tone(hz(n - 12 + (tension > .7 ? 12 : 0)), t0, st * .8, 'square', .045, musicG, null, 2000) }
+    if (!calm) {
+      if (b8 === 0 || b8 === 4) tone(150, t0, .14, 'sine', .4, musicG, 45);
+      if (b8 === 2 || b8 === 6) noise(t0, .1, .15, musicG, 1600);
+      noise(t0, .03, b8 % 2 ? .035 : .06, musicG, 7000);
+    }
+    mus.next += st; mus.step++;
+  }
+}
+setInterval(musicTick, 40);
+
+function say(text, { rate = 1, soft = false } = {}) {
+  if (!cfg.speak || !window.speechSynthesis) return;
+  try {
+    if (soft && (speechSynthesis.speaking || speechSynthesis.pending)) return;   // letters never cut off a word
+    if (!soft) speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = lang === 'en' ? 'en-US' : 'pt-BR';
+    const v = pickVoice(); if (v) u.voice = v; u.rate = rate * shared.get('rate', 1); u.pitch = 1.05; speechSynthesis.speak(u);
+  } catch {}
+}
+// letter names for the voice; a lone accented vowel is read as its accent's name ("é agudo")
+const letterName = c => lang === 'en' ? (c === 'A' ? 'A' : c) : ({ A: 'ah', B: 'bê', C: 'cê', D: 'dê', E: 'éh', F: 'éfe', G: 'gê', H: 'agá', I: 'i', J: 'jota', K: 'cá', L: 'éle', M: 'ême', N: 'êne', O: 'óh', P: 'pê', Q: 'quê', R: 'érre', S: 'ésse', T: 'tê', U: 'u', V: 'vê', W: 'dáblio', X: 'xis', Y: 'ípsilon', Z: 'zê' })[c] || c.toLowerCase();
+function sayAfter(text, ms) { setTimeout(() => { if (!paused) say(text) }, ms) }
+
+// ---------- game state ----------
+let W = 800, H = 600, DPR = 1, last = performance.now(), msgT;
+const G = { state: 'menu', ctrl: null, cols: 8, rows: 10, grid: [], cur: null, nextCh: '', targets: [], turn: 0, used: [], score: 0, found: 0, lives: 3, best: store.get('best', 0),
+  words: [], fx: [], banner: null, want: null, fast: false, spawnT: 0, height: 0, glowSeen: false, combo: 0, extraN: 0, frozen: false, btn: null, body: null, t: 0 };
+const L = { cell: 40, bx: 0, by: 0, bw: 0, bh: 0, land: true };
+function hud() { $('score').textContent = '⭐ ' + G.score; $('lives').textContent = '♥'.repeat(Math.max(0, G.lives)) + '♡'.repeat(Math.max(0, 3 - G.lives)) }
+function flash(text, ms = 1400) { $('msg').textContent = text; clearTimeout(msgT); msgT = setTimeout(() => $('msg').textContent = '', ms) }
+function resize() {
+  DPR = pixelRatio(); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR;
+  L.land = W / H > 1.15;
+  const top = L.land ? H * .07 : H * (.12 + .06 * Math.min(4, cfg.count)), availH = H - top - H * .1;
+  L.cell = Math.floor(Math.min(availH / G.rows, (L.land ? W * .5 : W * .94) / G.cols));
+  L.bw = L.cell * G.cols; L.bh = L.cell * G.rows; L.bx = Math.round((W - L.bw) / 2); L.by = Math.round(top);
+  sky = null;
+}
+const emptyGrid = () => Array.from({ length: G.rows }, () => Array(G.cols).fill(null));
+const at = (r, c) => r >= 0 && r < G.rows && c >= 0 && c < G.cols ? G.grid[r][c] : null;
+// columns are always packed to the bottom, so the landing row is just above the top block
+function land(c) { for (let r = 0; r < G.rows; r++) if (G.grid[r][c]) return r - 1; return G.rows - 1 }
+
+// ---------- the "intelligence": which letter to drop next ----------
+// Several target words are open at once. For each one it finds the longest start of that word already on the board
+// with a free, reachable spot for the next letter (in a row, left to right, or stacked in a column), so the letters
+// that fall continue words the child has started, mixed between the words.
+function progress(T) {
+  // returns which letters of T are already lined up (have), and which letter is needed next (idx) and in which direction
+  let best = { k: 0, idx: 0, have: [], dir: 'h' };
+  if (!T) return best;
+  // in a row, left to right: a start of the word, with a free landing spot just to its right
+  for (let r = 0; r < G.rows; r++) for (let c = 0; c < G.cols; c++) {
+    let k = 0; while (k < T.length - 1 && c + k < G.cols && at(r, c + k)?.ch === T[k] && !at(r, c + k).boom) k++;
+    if (k > best.k && c + k < G.cols && !at(r, c + k) && land(c + k) === r) best = { k, idx: k, have: [...Array(k).keys()], dir: 'h' };
+  }
+  // in a column, top to bottom: the end of the word at the top of a column, so the letter before it goes on top
+  for (let c = 0; c < G.cols; c++) {
+    const top = land(c) + 1; if (top >= G.rows || top < 1) continue;
+    for (let n = Math.min(T.length - 1, G.rows - top); n > best.k; n--) {
+      let ok = true; for (let i = 0; i < n; i++) if (at(top + i, c)?.ch !== T[T.length - n + i]) { ok = false; break }
+      if (ok) { best = { k: n, idx: T.length - n - 1, have: [...Array(n).keys()].map(i => T.length - n + i), dir: 'v' }; break }
+    }
+  }
+  return best;
+}
+function feed(assumeCur) {
+  const lv = LEVEL[G.level], all = G.targets.map(o => o.k).join('');
+  if (!G.targets.some(o => !o.done)) return pick(COMMON[lang].split(''));
+  if (Math.random() < lv.extra) return pick((COMMON[lang] + all).split(''));
+  // the letter each word needs next; the one just falling counts as already placed for the word it continues
+  let used = false;
+  const needs = G.targets.filter(o => !o.done).map(o => { const pr = progress(o.k); let k = pr.idx; if (!used && assumeCur && assumeCur === o.k[k]) { k += pr.dir === 'v' ? -1 : 1; used = true } if (k < 0 || k >= o.k.length) k = 0; return { o, k, n: pr.k } });
+  // take turns between the words so the letters come mixed, with a little preference for words already started
+  G.turn = (G.turn || 0) + 1;
+  const weights = needs.map((n, i) => 1 + n.n * .6 + (i === G.turn % needs.length ? 1.2 : 0));
+  let r = Math.random() * weights.reduce((a, b) => a + b, 0), pickN = needs[0];
+  for (let i = 0; i < needs.length; i++) { r -= weights[i]; if (r <= 0) { pickN = needs[i]; break } }
+  if (G.level === 2 && Math.random() < .35) return pick(pickN.o.k.split(''));
+  return pickN.o.k[pickN.k];
+}
+function wordList() {
+  let list;
+  if (G.level === 3) list = customWords().map(o => ({ w: o.w, pic: DICT.get(o.k)?.pic || '' }));
+  if (!list || !list.length) list = TARGETS[lang][Math.min(G.level, 2)].map(split);
+  return list.filter(o => plain(o.w).length <= G.cols);
+}
+function newTarget(idx) {
+  const list = wordList(), open = G.targets.map(o => o.w);
+  let pool = list.filter(o => !G.used.includes(o.w) && !open.includes(o.w));
+  if (!pool.length) { G.used = [...open]; pool = list.filter(o => !open.includes(o.w)) }
+  if (!pool.length) pool = list;
+  const o = pick(pool); G.used.push(o.w);
+  const tg = { w: o.w, k: plain(o.w), pic: o.pic, t: 0 };
+  if (idx == null || idx >= G.targets.length) G.targets.push(tg); else G.targets[idx] = tg;
+  return tg;
+}
+function fillTargets(silent) {
+  G.targets = [];
+  const n = Math.max(1, Math.min(cfg.count, wordList().length));
+  for (let i = 0; i < n; i++) newTarget();
+  if (!silent) say(G.targets.length > 1 ? t('sayTargets', G.targets.map(o => lower(o.w))) : t('sayTarget', lower(G.targets[0].w)));
+  if (G.cur) G.nextCh = feed(G.cur.ch);
+}
+
+// ---------- game flow ----------
+function setButton(label) { G.btn = { label, dwell: 0 } }
+function ready() {
+  G.state = 'menu'; G.cur = null; G.fx = []; G.banner = null; G.level = cfg.level;
+  G.cols = G.level === 3 ? clamp(Math.max(8, ...customWords().map(o => o.k.length)), 8, 10) : LEVEL[G.level].cols; resize();
+  G.grid = emptyGrid(); G.words = []; G.targets = []; setButton(t('go'));
+  flash(G.ctrl === 'cam' ? t('holdGo') : t('tapGo'), 99e6);
+  $('dropB').style.display = 'none';
+}
+function newGame() {
+  sfx.button(); flash('', 1);
+  Object.assign(G, { state: 'play', score: 0, found: 0, lives: 3, used: [], words: [], fx: [], banner: null, btn: null, combo: 0, glowSeen: false, want: null, cur: null, t: 0 });
+  G.grid = emptyGrid(); hud(); fillTargets(); G.nextCh = feed(); G.spawnT = 1.2; needRestart = false; $('restartNote').hidden = true;
+  $('dropB').style.display = G.ctrl === 'mouse' && matchMedia('(pointer:coarse)').matches ? 'block' : 'none';
+}
+function gameOver() {
+  G.state = 'over'; G.cur = null; sfx.over();
+  if (G.score > G.best) { G.best = G.score; store.set('best', G.best) }
+  flash(t('over', G.found, G.score, G.best), 99e6); setButton(t('again')); $('dropB').style.display = 'none';
+}
+function spawn() {
+  let c = G.want ?? (G.cur ? G.cur.c : Math.floor(G.cols / 2));
+  c = clamp(Math.round(c), 0, G.cols - 1);
+  if (G.grid[0][c]) { const free = [...Array(G.cols).keys()].filter(i => !G.grid[0][i]).sort((a, b) => Math.abs(a - c) - Math.abs(b - c)); if (!free.length) { overflow(); return } c = free[0] }
+  const ch = G.nextCh || feed();
+  G.cur = { ch, c, y: -.8, lock: 0, moveT: 0, born: G.t };
+  G.nextCh = feed(ch);
+  sfx.spawn(); if (cfg.letters) say(letterName(ch), { soft: true, rate: .9 });
+}
+function place() {
+  const p = G.cur, r = land(p.c);
+  G.cur = null;
+  if (r < 0) { overflow(); return }
+  G.grid[r][p.c] = { ch: p.ch, off: 0, boom: 0, pop: 1 };
+  sfx.land(); G.combo = 0;
+  if (r === 0) { overflow(); return }
+  settle();
+  G.spawnT = .35;
+}
+function overflow() {
+  sfx.full(); flash(t('full'), 1200); G.lives--; hud();
+  for (let r = 0; r < Math.min(4, G.rows); r++) for (let c = 0; c < G.cols; c++) if (G.grid[r][c]) { burst(c, r, G.grid[r][c].ch, 6); G.grid[r][c] = null }
+  G.spawnT = 1;
+  if (G.lives <= 0) gameOver(); else settle();
+}
+// after anything changes: let blocks fall, then look for words
+function gravity() {
+  for (let c = 0; c < G.cols; c++) {
+    let w = G.rows - 1;
+    for (let r = G.rows - 1; r >= 0; r--) { const b = G.grid[r][c]; if (!b) continue; if (w !== r) { G.grid[w][c] = b; G.grid[r][c] = null; b.off += w - r } w-- }
+  }
+}
+const busy = () => G.grid.some(row => row.some(b => b && (b.off > 0 || b.boom > 0)));
+let needScan = false;
+function settle() { needScan = true }
+function scan() {
+  const found = [], rows = G.rows, cols = G.cols;
+  const lines = [];
+  for (let r = 0; r < rows; r++) lines.push([...Array(cols).keys()].map(c => [r, c]));
+  for (let c = 0; c < cols; c++) { const l = [...Array(rows).keys()].map(r => [r, c]); lines.push(l) }
+  for (const line of lines) {
+    const got = [];
+    for (let s = 0; s < line.length; s++) {
+      for (let n = Math.min(10, line.length - s); n >= 3; n--) {
+        const cells = line.slice(s, s + n); if (!cells.every(([r, c]) => G.grid[r][c] && !G.grid[r][c].boom)) continue;
+        const k = cells.map(([r, c]) => G.grid[r][c].ch).join('');
+        if (DICT.has(k)) { got.push({ k, cells, s, n }); break }
+      }
+    }
+    // drop words that sit inside a longer word on the same line
+    for (const a of got) if (!got.some(b => b !== a && b.n > a.n && b.s <= a.s && b.s + b.n >= a.s + a.n)) found.push(a);
+  }
+  // a vertical word read both ways would be counted twice when it is a palindrome (OVO): keep one
+  const seen = new Set(), out = [];
+  for (const w of found) { const id = w.k + ':' + w.cells.map(p => p.join(',')).sort().join(';'); if (!seen.has(id)) { seen.add(id); out.push({ ...w, id, dwell: 0, born: G.t }) } }
+  const before = new Set(G.words.map(w => w.id));
+  for (const w of out) { const old = G.words.find(o => o.id === w.id); if (old) { w.dwell = old.dwell; w.born = old.born } }
+  G.words = out;
+  if (out.some(w => !before.has(w.id))) {
+    sfx.glow();
+    if (!G.glowSeen || G.found < 2) { G.glowSeen = true; flash(G.ctrl === 'cam' ? t('glowHold') : G.lastKey ? t('glowKey') : t('glowTap'), 2200) }
+  }
+}
+function explode(w) {
+  if (!w || G.state !== 'play') return;
+  const info = DICT.get(w.k) || { w: w.k, pic: '' };
+  for (const [r, c] of w.cells) { const b = G.grid[r][c]; if (b && !b.boom) { b.boom = .001; burst(c, r, b.ch, 12) } }
+  sfx.boom(w.k.length); flash('', 1);
+  G.combo++; G.found++;
+  const ti = G.targets.findIndex(o => o.k === w.k), isTarget = ti >= 0;
+  const pts = w.k.length * 10 * G.combo + (isTarget ? 50 : 0);
+  G.score += pts; hud();
+  G.banner = { text: info.w, pic: info.pic, t: 0, pts, sub: isTarget ? pick(t('praise')) : G.combo > 1 ? t('combo') : t('extra') };
+  G.words = G.words.filter(o => o !== w);
+  const word = lower(info.w);
+  if (isTarget) {
+    sfx.win(); say(word + '! ' + G.banner.sub); G.targets[ti].done = true;
+    setTimeout(() => { if (G.state !== 'play') return; const i = G.targets.findIndex(o => o.done); if (i < 0) return; const tg = newTarget(i); sayAfter(t('sayTarget', lower(tg.w)), 50); if (G.cur) G.nextCh = feed(G.cur.ch) }, 1700);
+  }
+  else say(word + '!');
+}
+function burst(c, r, ch, n) {
+  const x = L.bx + (c + .5) * L.cell, y = L.by + (r + .5) * L.cell, col = colorOf(ch);
+  for (let i = 0; i < n; i++) { const a = rnd(0, TAU), s = rnd(80, 420); G.fx.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 150, life: rnd(.6, 1.1), t: 0, col: i % 3 ? col : '#ffd23f', star: i % 4 === 0, size: rnd(4, 9) }) }
+}
+
+// ---------- update ----------
+function update(dt) {
+  G.t += dt;
+  for (const f of G.fx) { f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 700 * dt }
+  G.fx = G.fx.filter(f => f.t < f.life);
+  if (G.banner) { G.banner.t += dt; if (G.banner.t > 2.2) G.banner = null }
+  pointerDwell(dt);
+  if (G.state !== 'play') return;
+  // animations: popping and falling blocks
+  let removed = false;
+  for (let r = 0; r < G.rows; r++) for (let c = 0; c < G.cols; c++) {
+    const b = G.grid[r][c]; if (!b) continue;
+    if (b.pop > 0) b.pop = Math.max(0, b.pop - dt * 5);
+    if (b.boom > 0) { b.boom += dt; if (b.boom > .45) { G.grid[r][c] = null; removed = true } }
+    if (b.off > 0) { b.offV = (b.offV || 0) + dt * 40; b.off = Math.max(0, b.off - b.offV * dt); if (b.off === 0) { b.offV = 0; needScan = true } }
+  }
+  if (removed) { gravity(); needScan = true }
+  if (needScan && !busy()) { needScan = false; scan() }
+  let h = 0; for (let c = 0; c < G.cols; c++) h = Math.max(h, (G.rows - 1 - land(c)) / G.rows); G.height = h;
+  if (G.frozen) return;
+  if (!G.cur) { G.spawnT -= dt; if (G.spawnT <= 0 && G.targets.length) spawn(); return }
+  const p = G.cur;
+  // sideways: walk one column at a time toward where the child is
+  p.moveT -= dt;
+  if (G.want != null && p.moveT <= 0) {
+    const goal = clamp(Math.round(G.want), 0, G.cols - 1);
+    if (goal !== p.c) { const d = Math.sign(goal - p.c), nc = p.c + d; if (land(nc) >= Math.ceil(p.y - .05)) { p.c = nc; p.moveT = .07; p.lock = Math.min(p.lock, .1); sfx.move() } }
+  }
+  const lv = LEVEL[G.level], speedUp = Math.max(.85, 1 - G.found * .008);
+  const rowT = G.fast ? .045 : lv.fall * speedUp / cfg.speed;
+  const lr = land(p.c);
+  p.y = Math.min(lr, p.y + dt / rowT);
+  if (p.y >= lr) { p.lock += dt; if (p.lock > (G.fast ? .05 : .35)) place() } else p.lock = 0;
+}
+
+// ---------- pointer (camera hand, mouse or finger) ----------
+const ptr = { x: 0, y: 0, on: false, still: 0, lx: 0, ly: 0, src: '' };
+function cellAt(x, y) { const c = Math.floor((x - L.bx) / L.cell), r = Math.floor((y - L.by) / L.cell); return r >= 0 && r < G.rows && c >= 0 && c < G.cols ? [r, c] : null }
+function wordAt(x, y) {
+  const rc = cellAt(x, y); if (!rc) return null;
+  const pad = L.cell * .15;
+  let best = null;
+  for (const w of G.words) if (w.cells.some(([r, c]) => Math.abs(L.bx + (c + .5) * L.cell - x) < L.cell / 2 + pad && Math.abs(L.by + (r + .5) * L.cell - y) < L.cell / 2 + pad)) if (!best || w.k.length > best.k.length) best = w;
+  return best;
+}
+function btnRect() { const w = Math.min(W * .5, 340), h = Math.min(H * .2, 130); return { x: W / 2 - w / 2, y: L.land ? H * .62 : H * .66, w, h } }
+const inBtn = (x, y) => { const b = btnRect(); return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h };
+function pointerDwell(dt) {
+  if (G.ctrl !== 'cam' || !ptr.on) { for (const w of G.words) w.dwell = 0; if (G.btn) G.btn.dwell = 0; return }
+  const need = .8;
+  if (G.btn) {
+    if (inBtn(ptr.x, ptr.y)) { G.btn.dwell += dt; if (G.btn.dwell >= need) { G.btn = null; newGame() } } else G.btn.dwell = Math.max(0, G.btn.dwell - dt * 2);
+    return;
+  }
+  const w = G.state === 'play' ? wordAt(ptr.x, ptr.y) : null;
+  for (const o of G.words) if (o !== w) o.dwell = Math.max(0, o.dwell - dt * 2);
+  if (w) { w.dwell += dt; if (w.dwell >= need) explode(w) }
+}
+cv.addEventListener('pointerdown', e => {
+  audio(); ptr.down = true; ptr.sx = e.clientX; ptr.sy = e.clientY; ptr.st = performance.now(); G.lastKey = false;
+  if (G.btn && inBtn(e.clientX, e.clientY)) { G.btn = null; newGame(); return }
+  if (G.state !== 'play' || G.ctrl !== 'mouse') return;
+  const w = wordAt(e.clientX, e.clientY); if (w) { explode(w); ptr.down = false; return }
+  G.want = clamp(Math.floor((e.clientX - L.bx) / L.cell), 0, G.cols - 1);
+});
+cv.addEventListener('pointermove', e => {
+  if (!ptr.down || G.state !== 'play' || G.ctrl !== 'mouse') return;
+  G.want = clamp(Math.floor((e.clientX - L.bx) / L.cell), 0, G.cols - 1);
+  G.fast = e.clientY - ptr.sy > L.cell;   // dragging down makes it fall fast; only while the finger stays down
+});
+addEventListener('pointerup', () => { ptr.down = false; if (G.ctrl === 'mouse') G.fast = false });
+$('dropB').addEventListener('pointerdown', e => { e.stopPropagation(); G.fast = true });
+$('dropB').addEventListener('pointerup', () => G.fast = false);
+addEventListener('keydown', e => {
+  if (!G.ctrl || e.target.closest?.('input,select,textarea')) return;
+  if (['p', 'P', 'Escape'].includes(e.key)) { e.preventDefault(); paused ? resume() : pauseGame(); return }
+  if (paused) return;
+  if ((e.key === 'Enter' || e.key === ' ') && G.btn) { e.preventDefault(); G.btn = null; newGame(); return }
+  if (G.state !== 'play') return;
+  G.lastKey = true;
+  const p = G.cur, base = G.want ?? p?.c ?? Math.floor(G.cols / 2);
+  if (e.key === 'ArrowLeft') { e.preventDefault(); G.want = clamp(Math.round(base) - 1, 0, G.cols - 1) }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); G.want = clamp(Math.round(base) + 1, 0, G.cols - 1) }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); G.fast = true }
+  else if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); if (p) { p.y = land(p.c); p.lock = 1 } }
+  else if (e.key === 'Enter') { e.preventDefault(); explode([...G.words].sort((a, b) => b.k.length - a.k.length)[0]) }
+});
+addEventListener('keyup', e => { if (e.key === 'ArrowDown') G.fast = false });
+
+// ---------- drawing ----------
+const COLORS = ['#e8552a', '#2f8fd8', '#2f9f4a', '#b04ad0', '#e0a21a', '#16a39a', '#d8407a', '#5a6ad8'];
+const colorOf = ch => COLORS[(ch.charCodeAt(0) * 7) % COLORS.length];
+let sky = null;
+function drawSky() {
+  if (!sky) {
+    sky = document.createElement('canvas'); sky.width = W * DPR; sky.height = H * DPR; const s = sky.getContext('2d'); s.scale(DPR, DPR);
+    const g = s.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2c3d9a'); g.addColorStop(.6, '#4f78d8'); g.addColorStop(1, '#8fc3f0'); s.fillStyle = g; s.fillRect(0, 0, W, H);
+    s.fillStyle = '#ffffff22'; for (let i = 0; i < 40; i++) { s.beginPath(); s.arc(rnd(0, W), rnd(0, H * .5), rnd(1, 2.5), 0, TAU); s.fill() }
+    const cloud = (x, y, k, a) => { s.fillStyle = `rgba(255,255,255,${a})`; for (const [dx, dy, r] of [[0, 0, 40], [42, -14, 50], [92, 0, 38], [46, 14, 40]]) { s.beginPath(); s.arc(x + dx * k, y + dy * k, r * k, 0, TAU); s.fill() } };
+    cloud(W * .04, H * .2, .9, .35); cloud(W * .78, H * .14, 1.1, .3); cloud(W * .12, H * .75, .7, .2); cloud(W * .82, H * .7, .8, .2);
+    s.fillStyle = '#2d6a3a'; s.fillRect(0, H * .93, W, H * .07); s.fillStyle = '#3f8f4a'; for (let x = 0; x < W; x += 22) { s.beginPath(); s.arc(x, H * .93, 14, Math.PI, 0); s.fill() }
+  }
+  cx.drawImage(sky, 0, 0, W, H);
+}
+function rrect(x, y, w, h, r) { cx.beginPath(); cx.roundRect ? cx.roundRect(x, y, w, h, r) : cx.rect(x, y, w, h) }
+function block(x, y, s, ch, col, alpha = 1, glow = 0) {
+  cx.save(); cx.globalAlpha = alpha;
+  if (glow) { cx.shadowColor = '#ffe14a'; cx.shadowBlur = s * .5 * glow }
+  rrect(x + s * .04, y + s * .04, s * .92, s * .92, s * .18); cx.fillStyle = col; cx.fill();
+  cx.shadowBlur = 0;
+  rrect(x + s * .04, y + s * .04, s * .92, s * .3, s * .18); cx.fillStyle = '#ffffff33'; cx.fill();
+  if (glow) { rrect(x + s * .05, y + s * .05, s * .9, s * .9, s * .18); cx.lineWidth = s * .09; cx.strokeStyle = `rgba(255,225,74,${.6 + .4 * glow})`; cx.stroke() }
+  cx.fillStyle = '#fff'; cx.font = `800 ${s * .66}px "Baloo 2",system-ui,sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+  cx.lineWidth = s * .08; cx.strokeStyle = '#0003'; cx.strokeText(ch, x + s / 2, y + s * .56); cx.fillText(ch, x + s / 2, y + s * .56);
+  cx.restore();
+}
+function drawBoard() {
+  const { bx, by, bw, bh, cell } = L;
+  cx.save();
+  rrect(bx - 10, by - 10, bw + 20, bh + 20, 22); cx.fillStyle = '#1b2350d0'; cx.fill(); cx.lineWidth = 4; cx.strokeStyle = '#ffffff55'; cx.stroke();
+  cx.strokeStyle = '#ffffff12'; cx.lineWidth = 1; cx.beginPath();
+  for (let c = 1; c < G.cols; c++) { cx.moveTo(bx + c * cell, by); cx.lineTo(bx + c * cell, by + bh) }
+  for (let r = 1; r < G.rows; r++) { cx.moveTo(bx, by + r * cell); cx.lineTo(bx + bw, by + r * cell) }
+  cx.stroke();
+  // danger line
+  cx.fillStyle = `rgba(255,80,80,${G.height > .7 ? .18 + .1 * Math.sin(G.t * 8) : .08})`; cx.fillRect(bx, by, bw, cell);
+  const p = G.cur;
+  if (p && G.state === 'play') {
+    // light beam down the column and a ghost where it will land
+    const lr = land(p.c), gx = bx + p.c * cell;
+    const g = cx.createLinearGradient(0, by, 0, by + (lr + 1) * cell); g.addColorStop(0, '#ffffff00'); g.addColorStop(1, '#ffffff30');
+    cx.fillStyle = g; cx.fillRect(gx, by, cell, (lr + 1) * cell);
+    rrect(gx + cell * .08, by + lr * cell + cell * .08, cell * .84, cell * .84, cell * .16); cx.setLineDash([cell * .12, cell * .1]); cx.lineWidth = 3; cx.strokeStyle = '#ffffffaa'; cx.stroke(); cx.setLineDash([]);
+  }
+  const glowSet = new Map();
+  for (const w of G.words) for (const [r, c] of w.cells) glowSet.set(r + ',' + c, Math.max(glowSet.get(r + ',' + c) || 0, w.dwell));
+  const pulse = .55 + .45 * Math.sin(G.t * 6);
+  for (let r = 0; r < G.rows; r++) for (let c = 0; c < G.cols; c++) {
+    const b = G.grid[r][c]; if (!b) continue;
+    let x = bx + c * cell, y = by + (r - b.off) * cell, s = cell, a = 1;
+    if (b.pop > 0) { const k = 1 + b.pop * .15; x -= s * (k - 1) / 2; y -= s * (k - 1) / 2; s *= k }
+    if (b.boom > 0) { const k = 1 + b.boom * 2; x -= s * (k - 1) / 2; y -= s * (k - 1) / 2; s *= k; a = Math.max(0, 1 - b.boom / .45) }
+    const gl = glowSet.has(r + ',' + c) ? pulse : 0;
+    if (gl) { const d = glowSet.get(r + ',' + c), k = 1 + .06 * Math.sin(G.t * 10) + d * .15; x -= s * (k - 1) / 2; y -= s * (k - 1) / 2; s *= k }
+    block(x, y, s, b.ch, colorOf(b.ch), a, gl);
+  }
+  // a line through each glowing word, with sparkles
+  for (const w of G.words) {
+    const f = w.cells[0], l = w.cells[w.cells.length - 1];
+    cx.strokeStyle = `rgba(255,240,150,${.35 + .3 * pulse})`; cx.lineWidth = cell * .12; cx.lineCap = 'round'; cx.beginPath();
+    cx.moveTo(bx + (f[1] + .5) * cell, by + (f[0] + .5) * cell); cx.lineTo(bx + (l[1] + .5) * cell, by + (l[0] + .5) * cell); cx.stroke();
+    for (let i = 0; i < 3; i++) { const q = w.cells[Math.floor((G.t * 3 + i * 1.7) % w.cells.length)]; star(bx + (q[1] + .5 + Math.sin(G.t * 5 + i) * .4) * cell, by + (q[0] + .1 + Math.cos(G.t * 4 + i) * .3) * cell, cell * .12, '#fff8c0') }
+    if (w.dwell > 0) { const q = w.cells[Math.floor(w.cells.length / 2)]; ring(bx + (q[1] + .5) * cell, by + (q[0] + .5) * cell, cell * .7, w.dwell / .8) }
+  }
+  if (p) block(bx + p.c * cell, by + p.y * cell, cell, p.ch, colorOf(p.ch), 1, 0);
+  cx.restore();
+  // where the child is standing (camera, body mode)
+  if (G.ctrl === 'cam' && G.state === 'play' && G.want != null) {
+    const kx = bx + (clamp(G.want, 0, G.cols - 1) + .5) * cell;
+    cx.font = `${cell * .8}px system-ui`; cx.textAlign = 'center'; cx.textBaseline = 'top'; cx.fillText(cfg.mode === 'body' ? '🧒' : '✋', kx, by + bh + 12);
+  }
+}
+function star(x, y, r, col) { cx.fillStyle = col; cx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, rr = i % 2 ? r * .45 : r; cx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) } cx.fill() }
+function ring(x, y, r, f) { cx.lineWidth = Math.max(5, r * .14); cx.strokeStyle = '#ffffff55'; cx.beginPath(); cx.arc(x, y, r, 0, TAU); cx.stroke(); cx.strokeStyle = '#ffd23f'; cx.beginPath(); cx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(f, 0, 1)); cx.stroke() }
+function drawSide() {
+  if (!G.targets.length || G.state === 'menu') return;
+  const n = G.targets.length;
+  let ax, ay, aw, ah, nx, ny;
+  if (L.land) { aw = L.bx - 34; ax = 17; ay = Math.max(L.by, 64); ah = H - ay - H * .08; nx = L.bx + L.bw + 15 + (W - L.bx - L.bw - 30) / 2; ny = L.by }
+  else { aw = W * .7; ax = 8; ay = 60; ah = L.by - ay - 14; nx = W * .86; ny = 66 }
+  cx.textAlign = 'left'; cx.textBaseline = 'top'; cx.fillStyle = '#fff';
+  let y = ay;
+  if (L.land) { cx.font = `800 ${clamp(aw * .09, 16, 28)}px "Baloo 2",system-ui,sans-serif`; cx.textAlign = 'center'; cx.fillText(t('spell'), ax + aw / 2, y); y += clamp(aw * .09, 16, 28) * 1.5; ah -= y - ay }
+  const rowH = Math.min(ah / n, L.land ? H * .2 : 80);
+  G.targets.forEach((T, i) => {
+    const len = T.k.length, ry = y + i * rowH, bob = Math.sin(G.t * 2 + i) * 3;
+    const pr = G.state === 'play' && !T.done ? progress(T.k) : { idx: T.done ? -1 : 0, have: T.done ? [...Array(len).keys()] : [] };
+    cx.save(); if (T.done) cx.globalAlpha = .5 + .5 * Math.sin(G.t * 12);
+    if (L.land) {
+      // picture on top, letters below, so long words still get big letters
+      const s = Math.max(10, Math.min(aw / len - 3, rowH * .42, 64)), pic = T.pic ? Math.min(rowH * .42, aw * .4) : 0;
+      if (pic) { cx.textAlign = 'center'; cx.textBaseline = 'top'; cx.font = `${pic}px system-ui`; cx.fillText(T.pic, ax + aw / 2, ry + bob) }
+      slots(T, ax + (aw - (len * (s + 3) - 3)) / 2, ry + (pic ? pic * 1.15 : 0), s, pr);
+    } else {
+      const pic = T.pic ? Math.min(rowH * .75, aw * .24) : 0, pw = pic * 1.2;
+      const s = Math.max(10, Math.min((aw - pw - 8) / len - 3, rowH * .62, 64));
+      if (pic) { cx.textAlign = 'left'; cx.textBaseline = 'middle'; cx.font = `${pic}px system-ui`; cx.fillText(T.pic, ax, ry + rowH / 2 + bob) }
+      slots(T, ax + pw + (pic ? 8 : 0), ry + (rowH - s) / 2, s, pr);
+    }
+    cx.restore();
+  });
+  // next letter
+  if (G.nextCh && G.state === 'play') {
+    const ns = L.land ? Math.min(L.cell * 1.3, (W - L.bx - L.bw) * .5) : Math.min(L.cell * .9, W * .2);
+    cx.textAlign = 'center'; cx.textBaseline = 'top'; cx.fillStyle = '#fff'; cx.font = `800 ${Math.max(16, ns * .3)}px "Baloo 2",system-ui,sans-serif`;
+    cx.fillText(t('next'), nx, ny); block(nx - ns / 2, ny + ns * .45, ns, G.nextCh, colorOf(G.nextCh), .95);
+    if (L.land) { cx.font = `800 ${Math.max(15, ns * .22)}px "Baloo 2",system-ui,sans-serif`; cx.fillStyle = '#ffffffcc'; cx.fillText(t('best') + ': ' + Math.max(G.best, G.score), nx, ny + ns * 1.6) }
+  }
+}
+function slots(T, x0, y0, s, pr) {
+  const have = new Set(pr.have), k = pr.idx;
+  for (let i = 0; i < T.k.length; i++) {
+    const x = x0 + i * (s + 4);
+    if (have.has(i)) block(x, y0, s, T.k[i], colorOf(T.k[i]));
+    else {
+      rrect(x + s * .04, y0 + s * .04, s * .92, s * .92, s * .18); cx.fillStyle = '#ffffff22'; cx.fill();
+      cx.lineWidth = i === k ? 4 : 2; cx.strokeStyle = i === k ? `rgba(255,210,63,${.6 + .4 * Math.sin(G.t * 6)})` : '#ffffff66'; cx.stroke();
+      cx.fillStyle = i === k ? '#fff' : '#ffffff88'; cx.font = `800 ${s * .6}px "Baloo 2",system-ui,sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(T.k[i], x + s / 2, y0 + s * .56);
+    }
+  }
+  cx.textBaseline = 'top';
+}
+function drawBanner() {
+  const b = G.banner; if (!b) return;
+  const k = Math.min(1, b.t * 5), a = b.t > 1.7 ? Math.max(0, 1 - (b.t - 1.7) / .5) : 1, s = Math.min(L.bw / Math.max(4, b.text.length) * 1.2, L.cell * 1.4);
+  cx.save(); cx.globalAlpha = a; cx.translate(L.bx + L.bw / 2, L.by + L.bh * .35 - b.t * 20); cx.scale(.5 + .5 * k, .5 + .5 * k);
+  cx.textAlign = 'center'; cx.textBaseline = 'middle';
+  if (b.pic) { cx.font = `${s * 1.4}px system-ui`; cx.fillText(b.pic, 0, -s * 1.3) }
+  cx.font = `800 ${s}px "Baloo 2",system-ui,sans-serif`; cx.lineWidth = s * .16; cx.strokeStyle = '#1b2350'; cx.strokeText(b.text, 0, 0); cx.fillStyle = '#ffe14a'; cx.fillText(b.text, 0, 0);
+  cx.font = `800 ${s * .45}px "Baloo 2",system-ui,sans-serif`; cx.lineWidth = s * .1; cx.strokeText(b.sub + '  +' + b.pts, 0, s * .8); cx.fillStyle = '#fff'; cx.fillText(b.sub + '  +' + b.pts, 0, s * .8);
+  cx.restore();
+}
+function drawButton() {
+  if (!G.btn) return;
+  const r = btnRect(), bob = Math.sin(G.t * 3) * 5;
+  cx.save(); rrect(r.x, r.y + bob, r.w, r.h, 26); cx.fillStyle = '#e8552a'; cx.shadowColor = '#0006'; cx.shadowOffsetY = 8; cx.fill(); cx.shadowColor = 'transparent';
+  cx.fillStyle = '#fff'; cx.font = `800 ${r.h * .55}px "Baloo 2",system-ui,sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(G.btn.label, r.x + r.w / 2, r.y + r.h * .55 + bob);
+  if (G.btn.dwell > 0) ring(r.x + r.w / 2, r.y + r.h / 2 + bob, r.h * .7, G.btn.dwell / .8);
+  cx.restore();
+  // a few letters raining on the menu
+  if (G.state === 'menu') { cx.globalAlpha = .9; const s = Math.min(W, H) * .09; const wd = lang === 'en' ? 'RAIN' : 'CHUVA'; wd.split('').forEach((ch, i) => block(W / 2 + (i - (wd.length - 1) / 2) * s * 1.1 - s / 2, H * .14 + Math.abs(Math.sin(G.t * 2 + i)) * s * .4, s, ch, COLORS[i])); cx.globalAlpha = 1 }
+}
+function drawFx() {
+  for (const f of G.fx) { const a = 1 - f.t / f.life; cx.globalAlpha = a; if (f.star) star(f.x, f.y, f.size * 1.5, f.col); else { cx.fillStyle = f.col; cx.fillRect(f.x - f.size / 2, f.y - f.size / 2, f.size, f.size) } }
+  cx.globalAlpha = 1;
+}
+function drawPointer() {
+  if (G.ctrl !== 'cam' || !ptr.on) return;
+  cx.save(); cx.fillStyle = '#ffffffcc'; cx.strokeStyle = '#ff7a2a'; cx.lineWidth = 5; cx.beginPath(); cx.arc(ptr.x, ptr.y, 20, 0, TAU); cx.fill(); cx.stroke();
+  cx.font = '24px system-ui'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('✋', ptr.x, ptr.y); cx.restore();
+}
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  track();
+  if (!paused) update(dt);
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawSky();
+  if (G.state !== 'menu') { drawBoard(); drawSide() }
+  drawFx(); drawBanner(); drawButton(); drawPointer();
+  if (G.state === 'over') { cx.fillStyle = '#1b2350b0'; cx.fillRect(0, 0, W, H); drawButton() }
+  if (G.frozen && G.state === 'play') { cx.fillStyle = '#0006'; cx.fillRect(L.bx - 10, L.by - 10, L.bw + 20, L.bh + 20) }
+  requestAnimationFrame(frame);
+}
+
+// ---------- pause ----------
+let paused = false;
+function pauseGame(settings) {
+  if (!G.ctrl) return;
+  if (!paused) { paused = true; G.fast = false; try { speechSynthesis.cancel() } catch {} }
+  $('pause').hidden = !!settings; $('start').hidden = !settings; $('pauseB').textContent = '▶';
+}
+function resume() { if (!paused) return; paused = false; if (needRestart) { needRestart = false; $('restartNote').hidden = true; ready() } $('pause').hidden = true; $('start').hidden = true; $('pauseB').textContent = '⏸'; last = performance.now() }
+$('pauseB').onclick = () => paused ? resume() : pauseGame();
+$('bResume').onclick = resume; $('bRestart').onclick = () => { needRestart = true; resume() }; $('bPSet').onclick = () => pauseGame(true);
+document.addEventListener('visibilitychange', () => { if (document.hidden && G.ctrl && !paused) pauseGame() });
+$('gear').onclick = () => pauseGame(true);
+$('start').addEventListener('click', e => { if (e.target === $('start') && paused) resume() });
+$('pause').addEventListener('click', e => { if (e.target === $('pause')) resume() });
+function begin(ctrl) {
+  audio(); mus.on = true; const changed = G.ctrl !== ctrl; G.ctrl = ctrl; $('start').hidden = true; $('gear').style.display = $('pauseB').style.display = 'block';
+  if (paused && !changed && G.state === 'play') { resume(); return }
+  paused = false; $('pause').hidden = true; $('pauseB').textContent = '⏸'; ready();
+}
+
+// ---------- camera ----------
+let video, landmarker, handLm, handImg, mpLib, mpFiles, lastVT = -1, lostT = 0;
+const status = s => $('status').textContent = s;
+async function startCamera() {
+  if (video?.srcObject) video.srcObject.getTracks().forEach(tr => tr.stop());
+  video ||= Object.assign(document.createElement('video'), { playsInline: true, muted: true });
+  video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: cfg.facing, width: { ideal: cfg.mode === 'body' ? 1280 : 640 }, height: { ideal: cfg.mode === 'body' ? 720 : 480 } }, audio: false });
+  await video.play();
+}
+async function loadModel() {
+  if (cfg.mode === 'body' && landmarker && !handImg) { handImg = await make2(); return }
+  if (cfg.mode === 'hands' ? handLm : landmarker) return;
+  status(t('loading'));
+  mpLib ||= await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.mjs');
+  mpFiles ||= await mpLib.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm');
+  const make = async (Task, url, extra) => { const o = d => ({ baseOptions: { modelAssetPath: url, delegate: d }, runningMode: 'VIDEO', ...extra }); try { return await Task.createFromOptions(mpFiles, o('GPU')) } catch { return await Task.createFromOptions(mpFiles, o('CPU')) } };
+  if (cfg.mode === 'hands') handLm = await make(mpLib.HandLandmarker, 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task', { numHands: 1 });
+  else landmarker = await make(mpLib.PoseLandmarker, 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task', { numPoses: 1 });
+  if (cfg.mode === 'body' && !handImg) handImg = await make2();
+}
+// a second hand detector that looks at a zoomed-in square around the raised wrist, to tell open hand from fist at 2-3 m
+async function make2() {
+  const o = d => ({ baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task', delegate: d }, runningMode: 'IMAGE', numHands: 1, minHandDetectionConfidence: .4 });
+  try { return await mpLib.HandLandmarker.createFromOptions(mpFiles, o('GPU')) } catch { return await mpLib.HandLandmarker.createFromOptions(mpFiles, o('CPU')) }
+}
+const crop = Object.assign(document.createElement('canvas'), { width: 224, height: 224 }), cropCx = crop.getContext('2d', { willReadFrequently: true });
+function fistNear(lm, wi, ei, vw, vh, sw) {
+  if (!handImg) return undefined;
+  const w = { x: lm[wi].x * vw, y: lm[wi].y * vh }, e = { x: lm[ei].x * vw, y: lm[ei].y * vh };
+  const c = { x: w.x + (w.x - e.x) * .45, y: w.y + (w.y - e.y) * .45 }, size = Math.max(sw * 1.2, 90);
+  cropCx.drawImage(video, c.x - size / 2, c.y - size / 2, size, size, 0, 0, 224, 224);
+  const r = handImg.detect(crop).landmarks?.[0];
+  return r ? fistOf(r) : undefined;
+}
+const fistOf = lm => { const n = openFingers(lm); return n <= 1 ? true : n >= 3 ? false : undefined };
+// closed hand = fall fast, only while the fist is held; a few frames in a row are needed so a blink of the detector does nothing
+const fist = { on: 0, off: 0 };
+function fistFrame(v) {
+  if (v === true) { fist.on++; fist.off = 0 } else if (v === false) { fist.off++; fist.on = 0 } else { fist.off += .5; fist.on = Math.max(0, fist.on - .5) }
+  if (G.state !== 'play') { G.fast = false; return }
+  if (fist.on >= 3) G.fast = true; else if (fist.off >= 3) G.fast = false;
+}
+function setMode(m) { cfg.mode = m; store.set('mode', m); $('mBody').setAttribute('aria-checked', m === 'body'); $('mHands').setAttribute('aria-checked', m === 'hands'); $('howBody').hidden = m !== 'body'; $('howHands').hidden = m !== 'hands'; if (video && (landmarker || handLm)) loadModel() }
+$('mBody').onclick = () => setMode('body'); $('mHands').onclick = () => setMode('hands');
+$('bCam').onclick = async () => {
+  goFullscreen(); // phones: no address bar (needs this tap)
+  sfx.button(); say(' ');
+  try {
+    status(t('asking')); await startCamera(); await loadModel(); status('');
+    try { await navigator.wakeLock?.request('screen') } catch {}
+    camCv.classList.toggle('show', cfg.prev);
+    begin('cam');
+  } catch (e) { status((e && e.name === 'NotAllowedError') ? t('blocked') : t('camErr', e?.message || e)) }
+};
+$('bMouse').onclick = () => { goFullscreen(); sfx.button(); say(' '); begin('mouse') };
+
+function openFingers(lm) {
+  const d = (a, b) => Math.hypot(lm[a].x - lm[b].x, lm[a].y - lm[b].y);
+  return [[8, 6], [12, 10], [16, 14], [20, 18]].reduce((n, [tp, j]) => n + (d(tp, 0) > d(j, 0) * 1.1 ? 1 : 0), 0);
+}
+const toScreen = x => cfg.inv ? x : 1 - x;   // the picture is mirrored, so the screen works like a mirror
+function seen(ok) {
+  if (ok) { lostT = 0; if (G.frozen) { G.frozen = false; flash('', 1) } return }
+  lostT++;
+  if (lostT === 40 && G.state === 'play') { G.frozen = true; G.fast = false; flash(cfg.mode === 'hands' ? t('showHand') : t('cantSee'), 99e6) }
+  if (lostT > 10) ptr.on = false;
+}
+function track() {
+  if (G.ctrl !== 'cam' || !video || video.readyState < 2 || video.currentTime === lastVT) return;
+  if (!(cfg.mode === 'hands' ? handLm : landmarker)) return;
+  lastVT = video.currentTime;
+  const vw = video.videoWidth || 4, vh = video.videoHeight || 3, now = performance.now();
+  if (cfg.mode === 'hands') {
+    const lm = handLm.detectForVideo(video, now).landmarks?.[0];
+    drawCam(null, lm ? [lm] : []);
+    seen(!!lm); if (!lm) return;
+    const c = [0, 5, 9, 13, 17].reduce((a, j) => ({ x: a.x + lm[j].x / 5, y: a.y + lm[j].y / 5 }), { x: 0, y: 0 });
+    const m = .18 / cfg.sens, sx = clamp(toScreen((c.x - m) / (1 - 2 * m)), 0, 1), sy = clamp((c.y - m) / (1 - 2 * m), 0, 1);
+    ptr.on = true; ptr.x = ptr.x * .5 + sx * W * .5; ptr.y = ptr.y * .5 + sy * H * .5;
+    if (G.state === 'play') {
+      const col = (ptr.x - L.bx) / L.cell - .5;
+      if (G.want == null || Math.abs(col - G.want) > .65) G.want = clamp(Math.round(col), 0, G.cols - 1);
+    }
+    fistFrame(fistOf(lm));
+    return;
+  }
+  const lm = landmarker.detectForVideo(video, now).landmarks?.[0];
+  drawCam(lm);
+  const vis = lm && (lm[11].visibility ?? 1) > .5 && (lm[12].visibility ?? 1) > .5;
+  seen(!!vis); if (!vis) return;
+  const sh = { x: (lm[11].x + lm[12].x) / 2 * vw, y: (lm[11].y + lm[12].y) / 2 * vh }, sw = Math.max(20, Math.hypot((lm[11].x - lm[12].x) * vw, (lm[11].y - lm[12].y) * vh));
+  // 1) the column follows where the child stands
+  const bxN = toScreen(sh.x / vw), half = .3 / cfg.sens;
+  const pos = (bxN - .5) / half * (G.cols / 2) + (G.cols - 1) / 2;
+  if (G.state === 'play') { if (G.want == null || Math.abs(pos - G.want) > .65) G.want = clamp(Math.round(pos), 0, G.cols - 1) }
+  // 2) squatting makes the letter fall fast (shoulders drop well below their usual height)
+  const b = G.body ||= { base: sh.y, sw };
+  const drop = (sh.y - b.base) / sw;
+  if (drop < .3) b.base += (sh.y - b.base) * .03;
+  if (sh.y < b.base) b.base += (sh.y - b.base) * .2;
+  // 3) a raised hand becomes the pointer (relative to the shoulders, so it works wherever the child stands)
+  let best = null;
+  for (const [i, ei] of [[15, 13], [16, 14]]) {
+    const p = lm[i]; if ((p.visibility ?? 1) < .4) continue;
+    const dx = (p.x * vw - sh.x) / sw, dy = (p.y * vh - sh.y) / sw;
+    let sx = .5 - dx / 3.6; if (cfg.inv) sx = 1 - sx;
+    const sy = .5 + dy * .3;
+    if (dy < 1.3 && (!best || dy < best.dy)) best = { sx, sy, dy, i, ei };
+  }
+  if (best) { const tx = clamp(best.sx, 0, 1) * W, ty = clamp(best.sy, 0, 1) * H; if (!ptr.on) { ptr.x = tx; ptr.y = ty } ptr.on = true; ptr.x += (tx - ptr.x) * .5; ptr.y += (ty - ptr.y) * .5 } else ptr.on = false;
+  fistFrame(best && G.state === 'play' ? fistNear(lm, best.i, best.ei, vw, vh, sw) : false);
+}
+const HBONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]];
+const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24]];
+function drawCam(lm, hl) {
+  if (!cfg.prev) return;
+  if (video.videoWidth && Math.abs(camCv.height - Math.round(camCv.width * video.videoHeight / video.videoWidth)) > 1) camCv.height = Math.round(camCv.width * video.videoHeight / video.videoWidth); // phones standing up give tall pictures
+  const w = camCv.width, h = camCv.height;
+  camCx.save(); camCx.translate(w, 0); camCx.scale(-1, 1);
+  camCx.drawImage(video, 0, 0, w, h);
+  camCx.strokeStyle = '#7ad05a'; camCx.lineWidth = 3; camCx.beginPath();
+  for (const hand of hl || []) for (const [a, b] of HBONES) { camCx.moveTo(hand[a].x * w, hand[a].y * h); camCx.lineTo(hand[b].x * w, hand[b].y * h) }
+  if (lm) for (const [a, b] of BONES) { camCx.moveTo(lm[a].x * w, lm[a].y * h); camCx.lineTo(lm[b].x * w, lm[b].y * h) }
+  camCx.stroke(); camCx.restore();
+}
+
+addEventListener('resize', resize);
+setMode(cfg.mode); applyLang(); resize(); hud(); requestAnimationFrame(frame);
+window.__G = G; window.__scan = scan; window.__progress = progress; window.__ptr = ptr; window.__explode = explode; window.__L = L;
+// ---------- always-visible narration and music buttons (red stripe = off) ----------
+function soundButtons() {
+  $('spkB').classList.toggle('off', !cfg.speak); $('spkB').setAttribute('aria-pressed', !!cfg.speak);
+  $('musB').classList.toggle('off', vol.musicOff); $('musB').setAttribute('aria-pressed', !vol.musicOff);
+  $('spkB').setAttribute('aria-label', t('speakBtn')); $('musB').setAttribute('aria-label', t('musicBtn'));
+}
+function setMusicOff(off) { vol.musicOff = off; shared.set('musicOff', off); setVol(); soundButtons() }
+$('spkB').onclick = () => { cfg.speak = !cfg.speak; store.set('speak', cfg.speak); $('sSpeak').checked = cfg.speak; if (!cfg.speak) try { speechSynthesis.cancel() } catch {} $('spkB').blur(); soundButtons() };
+$('musB').onclick = () => { setMusicOff(!vol.musicOff); $('musB').blur() };
+document.querySelectorAll('.vMusic').forEach(el => el.addEventListener('input', () => { if (vol.musicOff && +el.value > 0) setMusicOff(false) }));
+$('sSpeak').addEventListener('change', soundButtons);
+var soundOk = true;
+soundButtons();
+}
+</script>
+</body>
+</html>

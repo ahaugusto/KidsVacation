@@ -1,0 +1,36 @@
+{
+  "name": "kidsvacation",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Camera-controlled educational games for kids: move your body or hands to play. Spec-driven, modular, no-build browser games with MediaPipe pose & hand tracking.",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "lint": "eslint site tests",
+    "serve": "http-server site -p 8080 -c-1",
+    "e2e": "node tests/e2e/luta.e2e.mjs && node tests/e2e/mergulho.e2e.mjs",
+    "test:server": "python3 -m unittest discover -s tests -p 'narrador_*_test.py'",
+    "e2e:security": "node tests/e2e/security.e2e.mjs"
+  },
+  "devDependencies": {
+    "eslint": "^10.1.0",
+    "http-server": "^14.1.1",
+    "playwright": "^1.63.0"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ahaugusto/KidsVacation.git"
+  },
+  "keywords": [
+    "kids",
+    "education",
+    "games",
+    "mediapipe",
+    "pose-estimation",
+    "webcam",
+    "canvas",
+    "web-audio",
+    "spec-driven-development"
+  ]
+}

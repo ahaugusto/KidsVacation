@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Laboratório de Descobertas</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/ui/shell.css">
+<style>
+:root{--title:#1f5a8a;--bg:#0e1a2a;--accent:#2f8fd8;--accent-dark:#1d5a8a}
+.lab-card{position:fixed;right:14px;top:70px;width:min(360px,32vw);max-height:calc(100% - 90px);overflow:auto;background:#fffdf6;color:#1d1b33;border-radius:22px;border:6px solid var(--c,#3a4a8a);box-shadow:0 10px 0 #0006;padding:12px 16px 14px;font-size:clamp(16px,1.6vw,21px);line-height:1.35}
+.lab-card.left{right:auto;left:14px}
+.lab-card[hidden],.lab-card [hidden]{display:none}
+.lab-card.pop{animation:pop .35s cubic-bezier(.2,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.lab-card canvas{width:100%;aspect-ratio:3/2;border-radius:14px;display:block;background:#10203a}
+.lab-card h2{margin:8px 0 0;font-size:clamp(24px,2.6vw,36px);line-height:1.05;color:var(--c,#3a4a8a)}
+.lab-card p{margin:6px 0}
+.lab-tag{display:inline-block;background:var(--c,#3a4a8a);color:#fff;font-weight:800;border-radius:999px;padding:0 12px;font-size:.85em}
+.lab-note{font-size:.8em;color:#6a5a3a}
+.lab-src{font-size:.72em;color:#6a6a8a}
+.lab-src a{color:#2a5ab8;font-weight:700;text-decoration:underline;text-underline-offset:2px;padding:2px 0;display:inline-block}
+.lab-src a:hover,.lab-src a:focus-visible{color:#e8552a}
+.lab-x{position:absolute;right:10px;top:10px;width:40px;height:40px;min-height:0;padding:0;border-radius:50%;font-size:24px;line-height:1;background:#1d1b33cc;box-shadow:none}
+@media(prefers-reduced-motion:reduce){.lab-card.pop{animation:none}}
+</style>
+<link rel="stylesheet" href="../shared/ui/mobile.css">
+</head>
+<body>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

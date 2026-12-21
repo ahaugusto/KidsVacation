@@ -1,0 +1,65 @@
+/* Phones and tablets: every game page links this file after its own styles.
+   - safe areas (notch, rounded corners, home bar) with viewport-fit=cover
+   - start/pause cards never hidden under the round 🏠 🗣️ 🎵 buttons
+   - compact cards on short landscape screens
+   - no grey tap flash, no long-press menu, no rubber-band bounce */
+:root{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+canvas{-webkit-touch-callout:none}
+
+/* corner buttons follow the safe area */
+.home{top:calc(10px + var(--st));left:calc(12px + var(--sl))}
+.snd{top:calc(10px + var(--st));left:calc(72px + var(--sl))}
+.snd.mus{left:calc(132px + var(--sl))}
+.round,#gear,#pauseB,#pauseBtn{top:calc(10px + var(--st));right:calc(12px + var(--sr))}
+.round.pauseB,#pauseB,#pauseBtn{right:calc(68px + var(--sr))}
+.hud,#hud{top:calc(10px + var(--st))}
+.hud{left:calc(196px + var(--sl));right:calc(128px + var(--sr))}
+.cam,#cam{right:calc(10px + var(--sr))}
+#moves{left:calc(12px + var(--sl));bottom:calc(12px + var(--sb))}
+#dropB{right:calc(14px + var(--sr));bottom:calc(14px + var(--sb))}
+
+/* the start and pause cards: below the corner buttons, scroll with the finger */
+.panel{padding:calc(72px + var(--st)) calc(12px + var(--sr)) calc(16px + var(--sb)) calc(12px + var(--sl));overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.panel .card{margin:auto 0}
+.panel select,.panel input,.panel button{touch-action:manipulation}
+
+/* phones standing up: the HUD drops to a second row under the corner buttons */
+@media (max-width:620px){
+  .hud,#hud{top:calc(70px + var(--st));left:calc(12px + var(--sl));right:calc(12px + var(--sr));justify-content:flex-start;flex-wrap:wrap}
+  .card{padding:18px 16px;border-radius:20px}
+  .card h1{font-size:clamp(28px,8.5vw,40px)}
+  .lang,.row.end{justify-content:flex-end}
+  label{flex-wrap:wrap}
+  label select{min-width:0;max-width:100%}
+}
+@media (max-width:380px){
+  body{font-size:16px}
+  button{font-size:17px;padding:10px 14px}
+}
+
+/* phones lying down (short screens): the card sits to the right of the corner buttons and is compact */
+@media (orientation:landscape) and (max-height:560px){
+  .panel{padding:calc(8px + var(--st)) calc(12px + var(--sr)) calc(8px + var(--sb)) calc(196px + var(--sl))}
+  .panel .card{padding:14px 18px;border-radius:18px;box-shadow:0 6px 0 #0005}
+  .card h1{font-size:clamp(26px,6vh,36px)}
+  .card p,.card ol,.card li,.card label{font-size:15px;line-height:1.3}
+  .card .sub{margin-bottom:4px}
+  .card .row{margin-top:8px;gap:8px}
+  .panel button{min-height:42px;padding:8px 16px;font-size:17px}
+  a.who{padding:2px 12px 2px 2px;margin-bottom:4px}
+  a.who canvas{width:44px;height:44px}
+  a.who b{font-size:18px}
+  a.who small{font-size:13px}
+  .msg,#msg{font-size:clamp(24px,8vh,48px)}
+  .cam,#cam{width:clamp(96px,16vw,180px)}
+}
+/* "turn the phone" hint for games that only fit lying down (shared/ui/mobile.js) */
+.rotate{position:fixed;inset:0;z-index:60;display:none;place-items:center;padding:24px;background:#1d1b33;color:#fff;text-align:center;font:800 22px/1.3 "Baloo 2",system-ui,sans-serif}
+.rotate.show{display:grid}
+.rotate .ph{font-size:72px;display:inline-block;animation:rot 2s ease-in-out infinite}
+.rotate p{margin:12px 0 18px}
+.rotate button{font:inherit;font-size:18px;border:0;border-radius:16px;padding:10px 18px;min-height:46px;background:#fff;color:#1d1b33;box-shadow:0 4px 0 #0005}
+@keyframes rot{0%,20%{transform:rotate(0)}50%,80%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+@media (prefers-reduced-motion:reduce){.rotate .ph{animation:none;transform:rotate(-90deg)}}

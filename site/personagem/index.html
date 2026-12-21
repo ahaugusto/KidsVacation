@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meu personagem</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./creator.css">
+</head>
+<body>
+<header>
+  <a class="back" id="back" href="../" data-i="back">← Voltar</a>
+  <h1 data-i="title">Meu personagem</h1>
+  <div class="lang" role="radiogroup" aria-label="Idioma / Language"><button type="button" role="radio" data-lang="pt">🇧🇷</button><button type="button" role="radio" data-lang="en">🇺🇸</button></div>
+</header>
+<p class="sub" data-i="sub"></p>
+<main>
+  <section class="stage">
+    <div class="players" id="players" role="list" aria-label="Jogadores"></div>
+    <canvas id="preview" width="420" height="460" role="img" aria-label=""></canvas>
+    <div class="poses" id="poses" role="radiogroup"></div>
+    <label class="field"><span data-i="name"></span><input id="name" maxlength="20" autocomplete="off"></label>
+    <details class="field"><summary data-i="say"></summary><div class="sayrow"><input id="say" maxlength="20" autocomplete="off"><button type="button" class="alt" id="listen" data-i="listen"></button></div></details>
+    <div class="actions"><button type="button" class="alt" id="random" data-i="random"></button><button type="button" id="ready" data-i="ready"></button></div>
+    <p class="toast" id="toast" aria-live="polite"></p>
+  </section>
+  <section class="opts">
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div id="panel" role="tabpanel"></div>
+  </section>
+</main>
+<script type="module" src="./creator.js"></script>
+</body>
+</html>

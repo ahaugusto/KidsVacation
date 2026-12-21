@@ -1,0 +1,97 @@
+# Caddy configuration for the games (static site + narrator voice under /tts/).
+#
+# Install:  sudo install -m 644 Caddyfile /etc/caddy/Caddyfile
+#           echo 'SITE_ADDRESS=games.example.org' | sudo tee /etc/caddy/site.env   # your domain
+#           (systemd: add EnvironmentFile=/etc/caddy/site.env to caddy.service via `systemctl edit caddy`)
+#           sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+# Local test: SITE_ADDRESS=:8080 SITE_ROOT=./site caddy run --config server/caddy/Caddyfile
+#
+# What it guards (see docs/SECURITY.md):
+#   - only GET/HEAD; no request bodies; short timeouts and small headers (slow clients drop off);
+#   - no folder listing; hidden files, backups, archives and scripts are never served;
+#   - security headers: CSP (scripts only from this site + the pinned CDN), HSTS, no framing,
+#     camera allowed only for this site, every other device API off, no referrer leaks;
+#   - the voice service is reached only through /tts/, with timeouts; it applies its own limits.
+{
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 10s
+			write 60s
+			idle 2m
+		}
+		max_header_size 16KB
+	}
+}
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Cross-Origin-Opener-Policy "same-origin"
+		Permissions-Policy "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), serial=(), midi=(), display-capture=()"
+		-Server
+		-X-Powered-By
+	}
+}
+
+{$SITE_ADDRESS:localhost} {
+	import security_headers
+	encode zstd gzip
+
+	log {
+		output file {$LOG_FILE:/var/log/caddy/jogos.log} {
+			roll_size 10MiB
+			roll_keep 5
+		}
+		format json
+	}
+
+	# route keeps the order written here (refusals first, then the voice, then files).
+	route {
+		# Nothing on this site accepts uploads or forms.
+		@notRead not method GET HEAD
+		respond @notRead "Method Not Allowed" 405 {
+			close
+		}
+		request_body {
+			max_size 1KB
+		}
+
+		# Never serve dotfiles (.git, .env), backups, archives, sources of the server or notes.
+		@private path */.* *.bak *.orig *.old *.tmp *.swp *~ *.tgz *.tar *.gz *.xz *.zip *.sha256 *.sh *.py *.pyc *.service *.env *.md /server/* /node_modules/*
+		respond @private 404
+
+		# The voice service (server/narrador). It rate-limits each visitor itself.
+		handle_path /tts/* {
+			reverse_proxy 127.0.0.1:8765 {
+				header_up X-Forwarded-For {remote_host}
+				transport http {
+					dial_timeout 3s
+					response_header_timeout 40s
+				}
+			}
+		}
+
+		handle {
+			root * {$SITE_ROOT:/var/www/corrida}
+			file_server
+
+			# Content-Security-Policy. The v1 single-file games (hub, corrida, letras, chuva) still
+			# keep their code inside the page, so they need 'unsafe-inline' for scripts until they
+			# move to modules (specs/*/tasks.md). Every v2 game gets the strict policy.
+			@legacy path / /index.html /corrida/ /corrida/index.html /letras/ /letras/index.html /chuva/ /chuva/index.html
+			header @legacy Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+			@modern not path / /index.html /corrida/ /corrida/index.html /letras/ /letras/index.html /chuva/ /chuva/index.html
+			header @modern Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+			# Pages always fresh (updates show at once); code and pictures cached for an hour.
+			@pages path / *.html */
+			header @pages Cache-Control "no-cache"
+			@assets path *.js *.css *.png *.jpg *.svg *.webp *.mp3 *.ogg *.woff2
+			header @assets Cache-Control "public, max-age=3600"
+		}
+	}
+}

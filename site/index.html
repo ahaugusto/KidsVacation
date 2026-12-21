@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KidsVacation</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(circle at 50% 0,#3a6b44,#16301f 70%);color:#fff;font:18px/1.4 "Baloo 2",system-ui,sans-serif;padding:clamp(16px,4vw,48px)}
+h1{margin:0;font-size:clamp(40px,8vw,84px);line-height:1;text-align:center;text-shadow:0 5px 0 #0006}
+.sub{text-align:center;margin:6px 0 clamp(20px,4vw,40px);font-size:clamp(18px,2.4vw,26px);color:#d8f1c8}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(16px,3vw,32px);max-width:1100px;margin:0 auto}
+a.game{display:flex;flex-direction:column;text-decoration:none;color:#2a1a12;background:#fff7ea;border-radius:28px;overflow:hidden;box-shadow:0 10px 0 #0006;transition:transform .15s}
+a.game:hover,a.game:focus-visible{transform:translateY(-6px) scale(1.02)}
+a.game:focus-visible{outline:5px solid #ffd23f;outline-offset:4px}
+.art{height:clamp(150px,22vw,230px);display:block;width:100%}
+.txt{padding:16px 22px 22px}
+.txt b{display:block;font-size:clamp(30px,4vw,42px);line-height:1.05}
+.txt span{display:block;color:#5a4a3a;margin-top:4px}
+.go{margin-top:12px;display:inline-block;background:#e8552a;color:#fff;font-weight:800;border-radius:16px;padding:8px 20px;box-shadow:0 4px 0 #a83716}
+.g2 .go{background:#2f8f3a;box-shadow:0 4px 0 #1d5e25}
+.g3 .go{background:#3a4a8a;box-shadow:0 4px 0 #1d2550}
+.g4 .go{background:#2f5fd0;box-shadow:0 4px 0 #1d3a8a}
+.gdive .go{background:#127bb0;box-shadow:0 4px 0 #0a4f78}
+.gworld .go{background:#1f6fb2;box-shadow:0 4px 0 #0f3f6e}
+.glab .go{background:#1f5a8a;box-shadow:0 4px 0 #0f3050}
+.lang{display:flex;justify-content:center;gap:10px;margin:0 0 18px}
+.lang button{font:inherit;font-weight:800;font-size:18px;border:0;border-radius:14px;padding:8px 16px;cursor:pointer;background:#ffffff22;color:#fff}
+.lang button[aria-checked=true]{background:#fff7ea;color:#2a1a12}
+.me{display:flex;align-items:center;gap:12px;width:max-content;max-width:100%;margin:0 auto 24px;padding:6px 22px 6px 6px;border-radius:999px;background:#fff7ea;color:#2a1a12;text-decoration:none;box-shadow:0 6px 0 #0005;transition:transform .15s}
+.me:hover,.me:focus-visible{transform:scale(1.04)}
+.me canvas{width:88px;height:88px;flex:none;border-radius:50%;background:radial-gradient(circle,#fff,#d8f1ff)}
+.me span{display:flex;flex-direction:column;line-height:1.05}
+.me b{font-size:clamp(24px,3.4vw,34px)}
+.me small{font-size:17px;font-weight:800;color:#e8552a}
+.me:focus-visible,.lang button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+footer{text-align:center;margin-top:32px;color:#d8f1c8aa;font-size:15px}
+@media(prefers-reduced-motion:reduce){a.game{transition:none}}
+</style>
+</head>
+<body>
+<h1 data-i="h1">KidsVacation</h1>
+<p class="sub" data-i="sub">Escolha um jogo. Todos funcionam com a câmera, mexendo o corpo!</p>
+<div class="lang" role="radiogroup" aria-label="Idioma / Language"><button type="button" role="radio" data-lang="pt">🇧🇷 Português</button><button type="button" role="radio" data-lang="en">🇺🇸 English</button></div>
+<a class="me" id="me" href="personagem/?back=../"><canvas id="meFace" width="176" height="176" aria-hidden="true"></canvas><span><b id="meName"></b><small id="meEdit"></small></span></a>
+<div class="grid">
+  <a class="game g1" href="corrida/">
+    <svg class="art" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><linearGradient id="s1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a4a"/><stop offset="1" stop-color="#ffd98a"/></linearGradient></defs>
+      <rect width="400" height="200" fill="url(#s1)"/>
+      <path d="M0 120 L70 60 L110 95 L170 30 L215 80 L260 50 L330 110 L400 70 L400 200 L0 200Z" fill="#8a4a3a"/>
+      <path d="M160 34 l10 -4 l10 4 l-4 -14 z" fill="#ff5a1a"/>
+      <path d="M140 200 L190 120 L210 120 L260 200Z" fill="#c9965a"/>
+      <path d="M0 200 L140 200 L190 120 L0 140Z M400 200 L260 200 L210 120 L400 140Z" fill="#6b9a3a"/>
+      <g transform="translate(200 150)"><circle cy="-34" r="11" fill="#c98a5a"/><path d="M-11 -38 a11 11 0 0 1 22 0z" fill="#3a2a1a"/><rect x="-10" y="-24" width="20" height="22" rx="5" fill="#8a5a2a"/><path d="M-6 -2 l-6 16 M6 -2 l8 14" stroke="#3a2a1a" stroke-width="6" stroke-linecap="round"/></g>
+      <g transform="translate(300 120)"><ellipse cx="0" cy="0" rx="34" ry="16" fill="#5a9a3a"/><path d="M28 -6 q24 -22 30 -4 q-6 8 -26 10z" fill="#5a9a3a"/><circle cx="48" cy="-12" r="3" fill="#111"/><path d="M-30 0 q-30 6 -40 -6 q20 -2 40 -4z" fill="#5a9a3a"/><rect x="-20" y="10" width="9" height="14" fill="#4a8a2a"/><rect x="14" y="10" width="9" height="14" fill="#4a8a2a"/></g>
+    </svg>
+    <div class="txt"><b data-i="g1">Corre!</b><span data-i="g1d">Corrida na terra dos dinossauros. Pule, abaixe e ande para os lados.</span><i class="go" data-i="play">Jogar</i></div>
+  </a>
+  <a class="game g2" href="letras/">
+    <svg class="art" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><linearGradient id="s2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3f4"/><stop offset="1" stop-color="#d8f1c8"/></linearGradient></defs>
+      <rect width="400" height="200" fill="url(#s2)"/>
+      <rect y="140" width="400" height="22" fill="#3f93b8"/><rect y="160" width="400" height="40" fill="#7a5a35"/>
+      <g font-family="Baloo 2,system-ui,sans-serif" font-weight="800" font-size="34" text-anchor="middle" fill="#fff">
+        <rect x="96" y="20" width="48" height="48" rx="9" fill="#e8552a"/><text x="120" y="56">G</text>
+        <rect x="152" y="20" width="48" height="48" rx="9" fill="#2f8fd8"/><text x="176" y="56">A</text>
+        <rect x="208" y="20" width="48" height="48" rx="9" fill="#ffffffcc" stroke="#16301f" stroke-width="3" stroke-dasharray="6 5"/>
+        <rect x="264" y="20" width="48" height="48" rx="9" fill="#ffffffcc" stroke="#16301f" stroke-width="3" stroke-dasharray="6 5"/>
+        <rect x="300" y="86" width="44" height="44" rx="9" fill="#b04ad0" transform="rotate(8 322 108)"/><text x="322" y="120" transform="rotate(8 322 108)">T</text>
+        <rect x="50" y="88" width="44" height="44" rx="9" fill="#16a39a" transform="rotate(-6 72 110)"/><text x="72" y="122" transform="rotate(-6 72 110)">O</text>
+      </g>
+      <g transform="translate(150 168)"><ellipse cx="0" cy="-8" rx="52" ry="14" fill="#3f8f3a"/><path d="M-48 -10 q-30 0 -46 8 q20 4 46 0z" fill="#3f8f3a"/><path d="M44 -16 q30 -2 54 6 q-24 4 -54 6z" fill="#3f8f3a"/><path d="M46 -4 q26 12 50 -2 q-24 2 -50 -4z" fill="#c9d98a"/><path d="M58 -8 l3 6 l3 -6 l3 6 l3 -6 l3 6 l3 -6" stroke="#fff" stroke-width="2" fill="none"/><circle cx="50" cy="-20" r="7" fill="#3f8f3a"/><circle cx="51" cy="-21" r="4" fill="#ffd23f"/><ellipse cx="51.5" cy="-21" rx="1" ry="3" fill="#111"/></g>
+    </svg>
+    <div class="txt"><b data-i="g2">Jacaré das Letras</b><span data-i="g2d">Pegue os blocos de letras e forme a palavra antes que o jacaré chegue.</span><i class="go" data-i="play">Jogar</i></div>
+  </a>
+  <a class="game g3" href="luta/">
+    <svg class="art" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><linearGradient id="s3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#15132b"/><stop offset="1" stop-color="#3a3270"/></linearGradient></defs>
+      <rect width="400" height="200" fill="url(#s3)"/>
+      <path d="M40 200 L70 150 L330 150 L360 200Z" fill="#2a6bd8"/><path d="M30 120 H370 M30 132 H370" stroke="#e8552a" stroke-width="4"/>
+      <g transform="translate(200 0)">
+        <rect x="-11" y="170" width="9" height="28" fill="#4f6380"/><rect x="2" y="170" width="9" height="28" fill="#4f6380"/>
+        <rect x="-30" y="110" width="60" height="62" rx="8" fill="#8aa0c0" stroke="#4f6380" stroke-width="3"/>
+        <rect x="-24" y="116" width="48" height="30" rx="4" fill="#0f2a1a"/><text x="0" y="139" text-anchor="middle" font-family="Baloo 2,system-ui,sans-serif" font-weight="800" font-size="20" fill="#7dff9a">3+4</text>
+        <rect x="-22" y="66" width="44" height="34" rx="7" fill="#8aa0c0" stroke="#4f6380" stroke-width="3"/><circle cx="-9" cy="82" r="5" fill="#4de8ff"/><circle cx="9" cy="82" r="5" fill="#4de8ff"/>
+        <path d="M0 66 V52" stroke="#4f6380" stroke-width="3"/><circle cx="0" cy="49" r="5" fill="#ffcc33"/>
+        <path d="M-30 118 Q-80 100 -120 80 M30 118 Q80 100 120 80" stroke="#4f6380" stroke-width="10" fill="none" stroke-linecap="round"/>
+      </g>
+      <g font-family="Baloo 2,system-ui,sans-serif" font-weight="800" font-size="26" text-anchor="middle">
+        <circle cx="80" cy="80" r="30" fill="#8aa0c0" stroke="#4f6380" stroke-width="3"/><circle cx="80" cy="80" r="21" fill="#fff" stroke="#ffcc33" stroke-width="3"/><text x="80" y="89" fill="#1d1b33">7</text>
+        <circle cx="320" cy="80" r="30" fill="#8aa0c0" stroke="#4f6380" stroke-width="3"/><circle cx="320" cy="80" r="21" fill="#fff" stroke="#ffcc33" stroke-width="3"/><text x="320" y="89" fill="#1d1b33">8</text>
+      </g>
+      <g transform="translate(345 150) rotate(-20)"><ellipse rx="22" ry="20" fill="#e02a2a"/><rect x="-14" y="16" width="28" height="12" rx="3" fill="#f4f4f4"/></g>
+      <text x="300" y="45" font-family="Baloo 2,system-ui,sans-serif" font-weight="800" font-size="30" fill="#ffd23f" stroke="#1d1b33" stroke-width="2" transform="rotate(-8 300 45)">POW!</text>
+    </svg>
+    <div class="txt"><b data-i="g3">Robô da Matemática</b><span data-i="g3d">Dê socos na manopla com o resultado certo e quebre o robô pedaço por pedaço.</span><i class="go" data-i="play">Jogar</i></div>
+  </a>
+  <a class="game g4" href="chuva/">
+    <svg class="art" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><linearGradient id="s4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3d9a"/><stop offset="1" stop-color="#8fc3f0"/></linearGradient></defs>
+      <rect width="400" height="200" fill="url(#s4)"/>
+      <g fill="#ffffffcc"><circle cx="60" cy="40" r="22"/><circle cx="88" cy="30" r="28"/><circle cx="118" cy="42" r="20"/><circle cx="300" cy="36" r="18"/><circle cx="326" cy="28" r="24"/><circle cx="352" cy="38" r="17"/></g>
+      <rect x="120" y="20" width="160" height="180" rx="14" fill="#1b2350d0" stroke="#ffffff55" stroke-width="3"/>
+      <g font-family="Baloo 2,system-ui,sans-serif" font-weight="800" font-size="30" text-anchor="middle" fill="#fff">
+        <rect x="200" y="40" width="38" height="38" rx="8" fill="#e0a21a"/><text x="219" y="70">O</text>
+        <rect x="128" y="154" width="38" height="38" rx="8" fill="#2f8fd8" stroke="#ffe14a" stroke-width="4"/><text x="147" y="184">G</text>
+        <rect x="166" y="154" width="38" height="38" rx="8" fill="#e8552a" stroke="#ffe14a" stroke-width="4"/><text x="185" y="184">A</text>
+        <rect x="204" y="154" width="38" height="38" rx="8" fill="#2f9f4a" stroke="#ffe14a" stroke-width="4"/><text x="223" y="184">T</text>
+        <rect x="242" y="154" width="38" height="38" rx="8" fill="#b04ad0"/><text x="261" y="184">S</text>
+        <rect x="242" y="116" width="38" height="38" rx="8" fill="#16a39a"/><text x="261" y="146">L</text>
+      </g>
+      <path d="M219 84 v60" stroke="#ffffff55" stroke-width="3" stroke-dasharray="6 6"/>
+      <g fill="#fff8c0"><path d="M150 140 l4 9 l9 1 l-7 6 l2 9 l-8 -5 l-8 5 l2 -9 l-7 -6 l9 -1z"/><path d="M232 142 l3 7 l7 1 l-5 4 l2 7 l-7 -4 l-6 4 l2 -7 l-6 -4 l7 -1z"/></g>
+      <text x="60" y="150" font-size="48">🐱</text>
+    </svg>
+    <div class="txt"><b data-i="g4">Chuva de Letras</b><span data-i="g4d">As letras caem do céu. Encaixe lado a lado, forme palavras e faça elas explodirem.</span><i class="go" data-i="play">Jogar</i></div>
+  </a>
+  <a class="game gdive" href="mergulho/">
+    <svg class="art" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><linearGradient id="sdive" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1fb5d6"/><stop offset="1" stop-color="#0a3f73"/></linearGradient></defs>
+      <rect width="400" height="60" fill="#8fdcff"/><rect y="52" width="400" height="148" fill="url(#sdive)"/>
+      <path d="M0 52 q25 -8 50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0 t50 0" fill="none" stroke="#e9fdff" stroke-width="4"/>
+      <path d="M150 34 h130 q-10 26 -30 26 h-70 q-20 0 -30 -26z" fill="#9b4f22"/>
+      <g font-family="Baloo 2,system-ui,sans-serif" font-weight="800" font-size="24" text-anchor="middle" fill="#5a2d0c">
+        <rect x="170" y="6" width="28" height="28" rx="6" fill="#ffd47a"/><text x="184" y="28">B</text>
+        <rect x="202" y="6" width="28" height="28" rx="6" fill="#ffd47a"/><text x="216" y="28">O</text>
+        <rect x="234" y="6" width="28" height="28" rx="6" fill="#ffffff55" stroke="#fff" stroke-dasharray="4 3"/>
+        <rect x="60" y="156" width="32" height="32" rx="7" fill="#ffd47a"/><text x="76" y="181">L</text>
+        <rect x="300" y="160" width="32" height="32" rx="7" fill="#ffd47a"/><text x="316" y="185">A</text>
+      </g>
+      <g transform="translate(250 110) scale(1.6)"><path d="M28 0 C22 -10 4 -11 -8 -7 Q-19 -4 -22 0 Q-19 4 -8 6 C4 9 14 7 11 2z" fill="#5d84a8"/><path d="M-21 0 l-11 -12 q5 12 -1 22z M-6 -7 q5 -14 12 -1z" fill="#4f6f8f"/><path d="M11 2 L27 1 L18 8z" fill="#7a1f2b"/><circle cx="17" cy="-3" r="2.6" fill="#fff"/><circle cx="17.8" cy="-3" r="1.4" fill="#1d1b33"/></g>
+      <g transform="translate(120 100)"><ellipse cx="0" cy="0" rx="18" ry="9" fill="#e8552a"/><circle cx="24" cy="-2" r="10" fill="#c68642"/><ellipse cx="27" cy="-3" rx="7" ry="4.5" fill="#ffd23f"/><ellipse cx="27.5" cy="-3" rx="5" ry="3" fill="#8fe3ff"/><path d="M-16 0 l-16 -6 M-16 3 l-16 7" stroke="#c68642" stroke-width="6" stroke-linecap="round"/><ellipse cx="-36" cy="-7" rx="8" ry="3" fill="#ffd23f"/><ellipse cx="-36" cy="11" rx="8" ry="3" fill="#ffd23f"/></g>
+      <g fill="none" stroke="#e9fdff" stroke-width="2"><circle cx="150" cy="84" r="4"/><circle cx="156" cy="72" r="3"/><circle cx="152" cy="62" r="2"/></g>
+    </svg>
+    <div class="txt"><b data-i="gdive">Mergulho das Letras</b><span data-i="gdived">Respire fundo, mergulhe, pegue as letras no fundo do mar e fuja do tubarão faminto.</span><i class="go" data-i="play">Jogar</i></div>
+  </a>
+  <a class="game gworld" href="mundo/">
+    <svg class="art" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><linearGradient id="sworld" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a7ab8"/><stop offset="1" stop-color="#1f93c9"/></linearGradient></defs>
+      <rect width="400" height="200" fill="#0b2540"/>
+      <ellipse cx="200" cy="100" rx="196" ry="98" fill="url(#sworld)" stroke="#ffffff88" stroke-width="3"/>
+      <g stroke="#ffffff" stroke-width="2" stroke-linejoin="round">
+        <path d="M70 40 q30 -18 62 -4 q8 14 -6 26 q-14 4 -16 18 q-8 10 -18 4 q-14 -6 -14 -20 q-14 -6 -8 -24z" fill="#f4a261"/>
+        <path d="M112 92 q22 -4 32 12 q4 20 -10 34 q-6 20 -16 28 q-8 -10 -8 -28 q-12 -14 -6 -28 q2 -12 8 -18z" fill="#90be6d"/>
+        <path d="M180 46 q18 -12 40 -6 q6 10 -6 16 q-16 2 -22 -2 q-10 2 -12 -8z" fill="#a28bd4"/>
+        <path d="M184 70 q26 -8 42 6 q10 18 2 34 q-8 22 -24 30 q-12 -14 -12 -30 q-14 -12 -8 -40z" fill="#f9c74f"/>
+        <path d="M226 40 q50 -20 104 -2 q14 16 -2 34 q-20 10 -34 4 q-12 14 -26 6 q-10 -14 -30 -14 q-14 -10 -12 -28z" fill="#f07167"/>
+        <path d="M300 128 q22 -10 38 2 q4 16 -12 22 q-20 2 -28 -8z" fill="#4cc9f0"/>
+      </g>
+      <path d="M136 112 C170 60 230 40 272 70" fill="none" stroke="#ffd23f" stroke-width="4" stroke-dasharray="8 7"/>
+      <text x="262" y="78" font-size="30">✈️</text>
+      <text x="120" y="124" font-size="30">📍</text>
+      <g transform="translate(330 150) rotate(-14)"><circle r="34" fill="#fff8" stroke="#c1121f" stroke-width="5"/><circle r="27" fill="none" stroke="#c1121f" stroke-width="2"/><text y="10" text-anchor="middle" font-size="28">🇧🇷</text></g>
+      <text x="30" y="180" font-size="30">🐋</text>
+    </svg>
+    <div class="txt"><b data-i="gworld">Volta ao Mundo</b><span data-i="gworldd">Passeie pelo mapa-múndi, entre nos países e descubra idiomas, comidas, festas e animais.</span><i class="go" data-i="play">Jogar</i></div>
+  </a>
+  <a class="game glab" href="lab/">
+    <svg class="art" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><linearGradient id="slab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f3a5a"/><stop offset="1" stop-color="#2a5078"/></linearGradient><clipPath id="clens"><circle cx="230" cy="96" r="62"/></clipPath></defs>
+      <rect width="400" height="200" fill="url(#slab)"/>
+      <rect x="0" y="150" width="400" height="50" fill="#16263a"/><rect x="0" y="58" width="120" height="5" fill="#3a6890"/>
+      <text x="14" y="52" font-size="30">🧪</text><text x="58" y="52" font-size="30">🔭</text><text x="16" y="142" font-size="34">🦋</text><text x="330" y="60" font-size="32">🪐</text><text x="336" y="160" font-size="32">🌋</text>
+      <g transform="translate(230 96)"><ellipse rx="30" ry="58" fill="#e8b088"/><ellipse cy="-46" rx="22" ry="22" fill="#e8b088"/><rect x="-28" y="-22" width="56" height="60" rx="14" fill="#2f74e0"/></g>
+      <g clip-path="url(#clens)"><rect x="160" y="30" width="140" height="140" fill="#1a1838"/>
+        <g transform="translate(230 96)"><ellipse rx="30" ry="58" fill="#3a3660"/><ellipse cy="-46" rx="20" ry="17" fill="#f6a8c0"/><ellipse cx="-12" cy="-8" rx="10" ry="18" fill="#f08aa0"/><ellipse cx="12" cy="-8" rx="10" ry="18" fill="#f08aa0"/><path d="M4 2 c-8 -6 -6 -14 0 -9 c6 -5 8 3 0 9z" fill="#e02a3a"/><ellipse cx="-8" cy="18" rx="14" ry="7" fill="#9a3a2a"/><ellipse cx="10" cy="20" rx="8" ry="6" fill="#f0a070"/></g></g>
+      <circle cx="230" cy="96" r="62" fill="#ffffff18" stroke="#2a2a3a" stroke-width="8"/><circle cx="230" cy="96" r="62" fill="none" stroke="#c8ccd8" stroke-width="5"/>
+      <path d="M274 140 l40 40" stroke="#e8552a" stroke-width="16" stroke-linecap="round"/>
+      <path d="M196 60 a44 44 0 0 1 30 -12" stroke="#fff" stroke-width="4" fill="none" opacity=".7"/>
+    </svg>
+    <div class="txt"><b data-i="glab">Laboratório de Descobertas</b><span data-i="glabd">Pegue a lupa e investigue o corpo humano, bichos escondidos, planetas, florestas, a química do bolo e as forças.</span><i class="go" data-i="play">Jogar</i></div>
+  </a>
+</div>
+<footer data-i="tip">Dica: apoie o celular parado e afaste-se até a câmera ver você.</footer>
+<script>
+{
+  const TX = {
+    pt: { glab: 'Laboratório de Descobertas', glabd: 'Pegue a lupa e investigue o corpo humano, bichos escondidos, planetas, florestas, a química do bolo e as forças.', gworld: 'Volta ao Mundo', gworldd: 'Passeie pelo mapa-múndi, entre nos países e descubra idiomas, comidas, festas e animais.', title: 'KidsVacation: jogos para mexer o corpo', h1: 'KidsVacation', sub: 'Oi, {name}! Escolha um jogo. Todos funcionam com a câmera, mexendo o corpo!', player: 'Nome do jogador', playerPh: 'opcional', g1: 'Corre, {name}!', g1d: 'Corrida na terra dos dinossauros. Pule, abaixe e ande para os lados.', g2: 'Jacaré das Letras', g2d: 'Pegue os blocos de letras e forme a palavra antes que o jacaré chegue.', g3: 'Robô da Matemática', g3d: 'Dê socos na manopla com o resultado certo e quebre o robô pedaço por pedaço.', g4: 'Chuva de Letras', g4d: 'As letras caem do céu. Encaixe lado a lado, forme palavras e faça elas explodirem.', gdive: 'Mergulho das Letras', gdived: 'Respire fundo, mergulhe, pegue as letras no fundo do mar e fuja do tubarão faminto.', play: 'Jogar', tip: 'Dica: apoie o celular parado e afaste-se até a câmera ver você.' },
+    en: { glab: 'Discovery Lab', glabd: 'Grab the magnifier and investigate the human body, hidden animals, planets, forests, cake chemistry and forces.', gworld: 'Around the World', gworldd: 'Walk across the world map, go into the countries and discover languages, food, festivals and animals.', title: 'KidsVacation: games you play with your body', h1: 'KidsVacation', sub: 'Hi, {name}! Pick a game. They all work with the camera: just move your body!', player: "Player's name", playerPh: 'optional', g1: 'Run, {name}!', g1d: 'A race through dinosaur land. Jump, duck and step side to side.', g2: 'Alligator Letters', g2d: 'Grab the letter blocks and spell the word before the alligator gets you.', g3: 'Math Robot', g3d: 'Punch the gauntlet with the right answer and break the robot piece by piece.', g4: 'Letter Rain', g4d: 'Letters fall from the sky. Line them up, spell words and make them explode.', gdive: 'Letter Dive', gdived: 'Take a deep breath, dive for the letters on the sea floor and dodge the hungry shark.', play: 'Play', tip: 'Tip: stand the phone still and step back until the camera sees you.' }
+  };
+  const get = () => { try { return JSON.parse(localStorage.getItem('jogos.lang')) } catch { return null } };
+  let lang = new URLSearchParams(location.search).get('lang') || get() || 'pt'; if (lang !== 'en') lang = 'pt';
+  // the player's name and character are made on personagem/ and stay on this device (jogos.player, jogos.avatar)
+  const player = () => { try { return String(JSON.parse(localStorage.getItem('jogos.player')) || '').trim() } catch { return '' } };
+  const withName = s => { const n = player(); return n ? s.replace(/\{name\}/g, n) : s.replace(/,?\s*\{name\}/g, '') };
+  function apply() {
+    try { localStorage.setItem('jogos.lang', JSON.stringify(lang)) } catch {}
+    document.documentElement.lang = lang === 'en' ? 'en' : 'pt-BR'; document.title = TX[lang].title;
+    document.querySelectorAll('[data-i]').forEach(el => { const v = TX[lang][el.dataset.i]; if (v != null) el.textContent = withName(v); }); // a missing key keeps the HTML text instead of blanking it
+    document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-checked', b.dataset.lang === lang));
+    document.querySelectorAll('a.game').forEach(a => a.href = a.getAttribute('href').split('?')[0] + '?lang=' + lang);
+  }
+  document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = b.dataset.lang; apply() });
+  apply();
+}
+</script>
+<script type="module">
+// The child's character on the games page (shared/avatar). Click = open the character creator.
+import { drawHead, loadPlayer } from './shared/avatar/index.js';
+const TXT = { pt: ['Criar meu personagem ✏️', 'Trocar personagem ✏️', 'Quem vai jogar?'], en: ['Create my character ✏️', 'Change character ✏️', "Who's playing?"] };
+function show() {
+  const p = loadPlayer(), lang = document.documentElement.lang === 'en' ? 'en' : 'pt', c = document.getElementById('meFace').getContext('2d');
+  c.clearRect(0, 0, 176, 176); drawHead(c, p.avatar, { x: 88, y: 98, size: 158 });
+  document.getElementById('meName').textContent = p.name || TXT[lang][2];
+  document.getElementById('meEdit').textContent = TXT[lang][p.made ? 1 : 0];
+  document.getElementById('me').href = 'personagem/?back=../&lang=' + lang;
+}
+new MutationObserver(show).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+addEventListener('pageshow', show); addEventListener('storage', show);
+show();
+</script>
+</body>
+</html>

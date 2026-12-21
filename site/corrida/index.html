@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Corre, Rael!</title>
+<meta name="claude:search" content="Jogo de corrida pré-histórico de três pistas controlado pela câmera, com dinossauros, vulcões e um menino das cavernas. A criança pula, abaixa e anda para os lados (ou usa uma mão só) e, nas pausas, imita poses enquanto a pista continua. Parecido com corridas infinitas de celular. Tem música, efeitos, narração falada, pausa e versão em inglês.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2a1a12;--accent:#e8552a;--sun:#ffd23f;--leaf:#2f8f3a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#2a1a12;color:#fff;font:17px/1.4 "Baloo 2",system-ui,sans-serif;touch-action:none;user-select:none}
+canvas#g{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;top:10px;left:196px;right:124px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none;font-weight:800;font-size:clamp(18px,3.2vw,32px);text-shadow:0 2px 0 #0006}
+#hud .pill{background:#2a1a12cc;border-radius:999px;padding:2px 16px;display:flex;align-items:center;gap:8px}
+.egg{display:inline-block;width:.62em;height:.82em;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#fff8e6;box-shadow:inset -3px -3px 0 #d9c9a3}
+#moves{position:fixed;left:12px;bottom:12px;display:flex;gap:8px;pointer-events:none}
+#moves b{width:clamp(44px,7vw,64px);height:clamp(44px,7vw,64px);border-radius:16px;background:#2a1a1299;display:grid;place-items:center;font-size:clamp(22px,4vw,36px);transition:background .15s,transform .15s}
+#moves b.on{background:var(--accent);transform:scale(1.15)}
+#cam{position:fixed;right:10px;bottom:10px;width:clamp(120px,22vw,260px);border-radius:14px;border:3px solid #fff;background:#000;display:none}
+#cam.show{display:block}
+#msg{position:fixed;left:50%;top:27%;transform:translateX(-50%);font-weight:800;font-size:clamp(28px,6vw,68px);line-height:1.1;text-align:center;pointer-events:none;text-shadow:0 4px 0 #0008;white-space:pre}
+#pose{position:fixed;left:50%;top:12px;transform:translateX(-50%);display:flex;gap:14px;align-items:center;background:#2a1a12e6;border:3px solid var(--sun);border-radius:22px;padding:10px 18px 10px 10px;pointer-events:none;width:min(560px,calc(100% - 24px))}
+#pose[hidden]{display:none}
+#mission{position:fixed;left:50%;top:clamp(60px,10vh,90px);transform:translateX(-50%);background:#2a1a12e6;border:3px solid #7ad05a;border-radius:20px;padding:6px 20px 10px;text-align:center;pointer-events:none;min-width:min(340px,calc(100% - 24px))}
+#mission small{display:block;font-size:clamp(14px,2vw,18px);color:#c9f2a8;font-weight:800}
+#misBody{font-weight:800;font-size:clamp(32px,6vw,62px);line-height:1.1;letter-spacing:.06em;white-space:nowrap}
+#misBody i{font-style:normal;display:inline-block;min-width:.75em;border-bottom:4px solid #ffffff55;margin:0 .06em}
+#misBody i.ok{color:#ffd23f;border-color:#ffd23f}
+#pose svg{width:clamp(70px,12vw,110px);height:auto;flex:none;background:#ffffff14;border-radius:14px}
+#pose .t{flex:1}
+#pose small{display:block;font-size:clamp(14px,2vw,18px);color:#ffe3a6}
+#poseName{display:block;font-size:clamp(22px,4vw,38px);line-height:1.05;font-weight:800}
+.bar{height:16px;border-radius:9px;background:#ffffff26;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7ad05a,#ffd23f);border-radius:9px}
+.bar.time{height:6px;margin-top:6px}.bar.time i{background:#ffffffaa}
+.panel{position:fixed;inset:0;display:grid;place-items:center;background:#2a1a12d9;padding:16px;overflow:auto}
+.panel[hidden]{display:none}
+.card{background:#fff7ea;color:var(--ink);border-radius:24px;padding:22px 24px;max-width:580px;width:100%;box-shadow:0 10px 0 #0005}
+.card h1{font-size:clamp(34px,7vw,52px);line-height:1.05;margin:0;color:var(--accent)}
+.card .sub{margin:0 0 8px;font-weight:800;color:#6b4a2a}
+.card p{margin:6px 0}
+.card ol{margin:6px 0;padding-left:22px}
+button{font:inherit;font-weight:800;font-size:19px;border:0;border-radius:16px;padding:12px 20px;min-height:48px;cursor:pointer;background:var(--accent);color:#fff;box-shadow:0 4px 0 #a83716}
+button.alt,button.mode{background:#f0e2c8;color:var(--ink);box-shadow:0 4px 0 #cdb48a}
+button.mode[aria-checked=true]{background:var(--ink);color:#fff;box-shadow:0 4px 0 #000}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+label{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:16px}
+select,input[type=range]{font:inherit;font-size:16px;flex:1}
+details{margin-top:10px}
+summary{cursor:pointer;font-weight:800}
+#status{font-size:15px;color:#6b5a4a;min-height:1.4em}
+#gear,#pauseBtn{position:fixed;top:10px;right:12px;width:48px;height:48px;padding:0;border-radius:50%;font-size:22px;display:none}
+#pauseBtn{right:68px}
+.top{display:flex;align-items:center;gap:10px;margin:0}.top h1{flex:1}
+.lang button{min-height:44px;padding:8px 14px;font-size:17px}
+#pausePanel .card{text-align:center}#pausePanel .row{justify-content:center}
+@media(prefers-reduced-motion:reduce){#moves b{transition:none}}
+.home{position:fixed;top:10px;left:12px;z-index:30;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:26px;line-height:1;text-decoration:none;background:#fff;color:var(--ink);box-shadow:0 4px 0 #0005}
+.home:active{transform:translateY(3px);box-shadow:0 1px 0 #0005}
+.snd{position:fixed;top:10px;left:72px;z-index:30;width:52px;height:52px;min-height:0;padding:0;border:0;border-radius:50%;font-size:24px;line-height:1;background:#fff;color:var(--ink);box-shadow:0 4px 0 #0005;cursor:pointer}
+.snd.mus{left:132px}
+.snd:active{transform:translateY(3px);box-shadow:0 1px 0 #0005}
+@media (max-width:620px){.hud,#hud{top:70px;left:12px;right:12px;justify-content:flex-start;flex-wrap:wrap}}
+.snd.off{background:#ffd9d2}
+.snd.off::after{content:"";position:absolute;left:9px;right:9px;top:50%;height:4px;margin-top:-2px;background:#d4351c;border-radius:2px;transform:rotate(-45deg)}
+</style>
+<link rel="stylesheet" href="../shared/ui/mobile.css">
+</head>
+<body>
+<canvas id="g"></canvas>
+<div id="hud"><span class="pill" id="score">0 m</span><span class="pill"><i class="egg"></i><span id="coins">0</span></span><span class="pill">⭐ <span id="stars">0</span></span><span class="pill" id="lives">♥♥♥</span></div>
+<div id="moves"><b id="mL">←</b><b id="mU">↑</b><b id="mD">↓</b><b id="mR">→</b></div>
+<canvas id="cam" width="320" height="240"></canvas>
+<div id="mission" hidden><small id="misHead"></small><div id="misBody"></div></div>
+<div id="msg"></div>
+<div id="pose" hidden><span id="poseFig"></span><div class="t"><small id="poseHead">Pausa das poses</small><b id="poseName"></b><div class="bar"><i id="poseBar"></i></div><div class="bar time"><i id="poseTime"></i></div></div></div>
+<a id="home" class="home" href="../" aria-label="Voltar ao menu dos jogos" title="Voltar ao menu dos jogos">🏠</a>
+<button id="spkB" class="snd spk" type="button" aria-label="Ligar ou desligar a narração">🗣️</button>
+<button id="musB" class="snd mus" type="button" aria-label="Ligar ou desligar a música">🎵</button>
+<button id="pauseBtn" class="alt" aria-label="Pausar">❚❚</button>
+<button id="gear" class="alt" aria-label="Ajustes">⚙</button>
+<div class="panel" id="pausePanel" hidden><div class="card"><h1 data-i="paused"></h1><p data-i="pausedHint" id="pausedHint"></p><div class="row"><button id="bResume" data-i="resume"></button><button id="bMenu" class="alt" data-i="menu"></button></div></div></div>
+
+<div class="panel" id="start">
+  <div class="card">
+    <div class="top"><h1 data-i="title">Corre, Rael!</h1><div class="row lang" role="radiogroup" aria-label="Idioma / Language" style="margin:0"><button id="lPt" class="mode" type="button" role="radio">PT</button><button id="lEn" class="mode" type="button" role="radio">EN</button></div></div>
+    <p class="sub" data-i="sub"></p>
+    <p data-i="intro"></p>
+    <div class="row" role="radiogroup">
+      <button id="mBody" class="mode" type="button" role="radio" data-i="mBody"></button>
+      <button id="mHands" class="mode" type="button" role="radio" data-i="mHands"></button>
+    </div>
+    <ol id="howBody"><li data-i="b1"></li><li data-i="b2"></li><li data-i="b3"></li></ol>
+    <ol id="howHands" hidden><li data-i="h1"></li><li data-i="h2"></li><li data-i="h3"></li></ol>
+    <div class="row">
+      <button id="bCam" data-i="cam"></button>
+      <button id="bKey" class="alt" data-i="keys"></button>
+    </div>
+    <details>
+      <summary data-i="settings"></summary>
+      <label><span data-i="music"></span> <input id="sMusic" type="range" min="0" max="1" step="0.05"></label>
+      <label><span data-i="sfx"></span> <input id="sSfx" type="range" min="0" max="1" step="0.05"></label>
+      <label><input id="sSpeak" type="checkbox"> <span data-i="speak"></span></label>
+      <label><span data-i="voice"></span> <select id="sVoice"></select></label>
+      <label><span data-i="rate"></span> <input id="sRate" type="range" min="0.7" max="1.3" step="0.05"></label>
+      <div class="row"><button id="bTestVoice" class="alt" type="button" data-i="testVoice"></button></div>
+      <label><span data-i="camera"></span> <select id="sFacing"><option value="user" data-i="front"></option><option value="environment" data-i="rear"></option></select></label>
+      <label><span data-i="sens"></span> <input id="sSens" type="range" min="0.5" max="1.6" step="0.1" value="1"></label>
+      <label><input id="sInv" type="checkbox"> <span data-i="inv"></span></label>
+      <label><input id="sPrev" type="checkbox" checked> <span data-i="prev"></span></label>
+      <label><input id="sPoses" type="checkbox" checked> <span data-i="posesOpt"></span></label>
+      <label><input id="sGfx" type="checkbox" checked> <span data-i="gfx3d"></span></label>
+      <label><span data-i="misOpt"></span> <select id="sMis"><option value="both" data-i="misBoth"></option><option value="math" data-i="misMath"></option><option value="word" data-i="misWord"></option><option value="off" data-i="misOff"></option></select></label>
+      <div class="row"><button id="bRecal" class="alt" type="button" data-i="recal"></button></div>
+    </details>
+    <p><a href="../" style="color:#e8552a;font-weight:800" data-i="back"></a></p>
+    <p id="status"></p>
+  </div>
+</div>
+
+<script type="module">
+import { goFullscreen, isTouch, pixelRatio } from '../shared/ui/mobile.js';
+{
+const $ = id => document.getElementById(id);
+const cv = $('g'), cx = cv.getContext('2d');
+const camCv = $('cam'), camCx = camCv.getContext('2d');
+const store = { get(k, d) { try { const v = localStorage.getItem('corre.' + k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem('corre.' + k, JSON.stringify(v)) } catch {} } };
+const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+const TAU = Math.PI * 2;
+
+// ---------- settings ----------
+const cfg = { facing: store.get('facing', 'user'), sens: store.get('sens', 1), inv: store.get('inv', false), prev: store.get('prev', true), mode: store.get('mode', 'body'), poses: store.get('poses', true), mis: store.get('mis', 'both') };
+$('sFacing').value = cfg.facing; $('sSens').value = cfg.sens; $('sInv').checked = cfg.inv; $('sPrev').checked = cfg.prev; $('sPoses').checked = cfg.poses; $('sMis').value = cfg.mis;
+$('sFacing').onchange = e => { cfg.facing = e.target.value; store.set('facing', cfg.facing); if (video) startCamera() };
+$('sSens').oninput = e => { cfg.sens = +e.target.value; store.set('sens', cfg.sens) };
+$('sInv').onchange = e => { cfg.inv = e.target.checked; store.set('inv', cfg.inv) };
+$('sPoses').onchange = e => { cfg.poses = e.target.checked; store.set('poses', cfg.poses) };
+$('sMis').onchange = e => { cfg.mis = e.target.value; store.set('mis', cfg.mis); if (cfg.mis === 'off') misEnd() };
+$('sPrev').onchange = e => { cfg.prev = e.target.checked; store.set('prev', cfg.prev); camCv.classList.toggle('show', cfg.prev && !!video) };
+
+// ---------- language (shared with the other games: jogos.*) ----------
+const gs = { get(k, d) { try { const v = localStorage.getItem('jogos.' + k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem('jogos.' + k, JSON.stringify(v)) } catch {} } };
+const T = {
+  pt: { title: 'Corre, Rael!', sub: 'Uma corrida na terra dos dinossauros', intro: 'Pule os troncos, abaixe para o pterossauro passar e desvie das pedras e do tricerátops. Cumpra as <b>missões</b>: pegue na pista o número que responde a conta, ou as letras da palavra na ordem. De vez em quando vem a <b>pausa das poses</b>: a pista continua andando e você imita a pose que aparecer.',
+    mBody: 'Corpo inteiro', mHands: 'Uma mão só',
+    b1: 'Apoie o celular parado, virado para a criança, a uns 2 a 3 metros. O corpo inteiro tem que aparecer.', b2: 'Fique parado no meio até a contagem terminar.', b3: '<b>Pular</b> pula, <b>abaixar</b> desliza, <b>um passo para o lado</b> troca de pista. <b>Mãos para cima</b> começa de novo. Saiu da câmera, o jogo pausa.',
+    h1: 'Apoie o celular parado, de frente para a mão, a uns 40 a 80 cm.', h2: 'Mostre a mão aberta no meio e segure parada até ela ser capturada.', h3: 'Depois é só <b>deslizar o dedo no ar</b>, como na tela do celular: <b>para o lado</b> troca de pista, <b>para cima</b> pula, <b>para baixo</b> desliza. Nas pausas, faça o gesto com os dedos. Se a mão sumir, o jogo espera.',
+    cam: 'Ligar a câmera', keys: 'Jogar com o dedo ou o teclado', swipeTip: 'Arraste o dedo na tela:\n← → ↑ ↓', settings: 'Ajustes', music: 'Música', sfx: 'Efeitos', speak: 'Narração falada', voice: 'Voz', rate: 'Velocidade da voz', testVoice: 'Testar a voz', camera: 'Câmera', front: 'Frontal (selfie)', rear: 'Traseira', sens: 'Sensibilidade', inv: 'Inverter esquerda e direita', prev: 'Mostrar a câmera no canto', posesOpt: 'Pausas das poses', gfx3d: 'Gráficos 3D (desligue se o jogo ficar lento)', misOpt: 'Missões', misBoth: 'Contas e palavras', misMath: 'Só contas', misWord: 'Só palavras', misOff: 'Desligadas', misHeadMath: 'Missão: quanto é?', misHeadWord: 'Missão: forme a palavra', misWin: 'Missão cumprida!',
+    qMath: (a, op, b) => `Você sabe quanto é ${a} ${op === '+' ? 'mais' : 'menos'} ${b}? Pegue o número certo!`, qWord: w => `Vamos formar a palavra ${w.toLowerCase()}! Pegue as letras em sequência.`, rightMath: (a, op, b, r) => `${r}! Isso! ${a} ${op === '+' ? 'mais' : 'menos'} ${b} é ${r}.`, wrongNum: v => `Ops, esse é o ${v}. Tente de novo!`, wrongLetter: (v, n) => `Ops, esse é o ${v}. Procure a letra ${n}.`, join: (prev, l, now) => prev ? `${prev.toLowerCase()} com ${l}: ${now.toLowerCase()}` : l, nextLetter: n => `Agora a letra ${n}.`, again: (a, op, b) => `${a} ${op === '+' ? 'mais' : 'menos'} ${b}?`, wordDone: w => `Você formou a palavra ${w.toLowerCase()}! Muito bem!`, recal: 'Calibrar de novo', back: '← Voltar para os jogos', home: 'Voltar ao menu dos jogos', speakBtn: 'Ligar ou desligar a narração', musicBtn: 'Ligar ou desligar a música',
+    paused: 'Pausado', pausedHint: 'Respire, beba água e continue quando quiser.', lostHint: 'Volte para a frente da câmera para continuar.', resume: 'Continuar', menu: 'Menu', pauseLbl: 'Pausar', gearLbl: 'Ajustes', auto: 'Automática',
+    go: 'Vai!', jump: 'Pule!', duck: 'Abaixe!', lane: 'Troque de pista!', poseBreak: 'Pausa das poses!', great: 'Muito bem!', almost: 'Quase! Próxima', over: 'Fim!', record: 'Novo recorde!', best: 'Recorde', again: 'de novo', handUp: 'Mão para cima', handsUp: 'Mãos para cima', tapUp: 'Toque ou aperte ↑',
+    showHand: 'Mostre a mão aberta no meio', standMid: 'Fique parado no meio', holdMid: 'Parado no meio... ', ready: 'Pronto!', noSee: 'Não estou te vendo', showHandShort: 'Mostre a mão', holdHand: 'Segure a mão parada... ', captured: 'Mão capturada!', poseHead: (i, n) => `Pausa das poses ${i} de ${n}: faça e segure`, doPose: 'Faça: ',
+    loading: 'Baixando o detector de movimentos (cerca de 8 MB)...', asking: 'Pedindo permissão para usar a câmera...', blocked: 'A câmera foi bloqueada. Libere a câmera para este site nas permissões do navegador e tente de novo.', camFail: e => 'Não consegui ligar a câmera: ' + e + '. A página precisa estar aberta em um endereço https ou direto do arquivo no computador.', voiceTest: 'Oi, Rael! Vamos correr com os dinossauros?' },
+  en: { title: 'Run, Rael!', sub: 'A race through dinosaur land', intro: 'Jump over the logs, duck under the pterosaur and dodge the rocks and the triceratops. Complete the <b>missions</b>: grab the number that answers the sum, or the letters of the word in order. Every so often comes the <b>pose break</b>: the track keeps moving and you copy the pose on screen.',
+    mBody: 'Whole body', mHands: 'One hand',
+    b1: 'Set the phone down, facing the child, about 2 to 3 metres away. The whole body must be visible.', b2: 'Stand still in the middle until the countdown ends.', b3: '<b>Jump</b> to jump, <b>crouch</b> to slide, <b>step to the side</b> to switch lanes. <b>Hands up</b> starts again. Leave the camera and the game pauses.',
+    h1: 'Set the phone down facing the hand, about 40 to 80 cm away.', h2: 'Show your open hand in the middle and hold it still until it is captured.', h3: 'Then just <b>swipe your finger in the air</b>, like on a phone screen: <b>sideways</b> switches lanes, <b>up</b> jumps, <b>down</b> slides. In the breaks, make the finger gesture. If the hand disappears, the game waits.',
+    cam: 'Turn on camera', keys: 'Play with finger or keyboard', swipeTip: 'Swipe on the screen:\n← → ↑ ↓', settings: 'Settings', music: 'Music', sfx: 'Sound effects', speak: 'Spoken narration', voice: 'Voice', rate: 'Voice speed', testVoice: 'Test voice', camera: 'Camera', front: 'Front (selfie)', rear: 'Back', sens: 'Sensitivity', inv: 'Swap left and right', prev: 'Show camera in the corner', posesOpt: 'Pose breaks', gfx3d: '3D graphics (turn off if the game is slow)', misOpt: 'Missions', misBoth: 'Sums and words', misMath: 'Only sums', misWord: 'Only words', misOff: 'Off', misHeadMath: 'Mission: what is it?', misHeadWord: 'Mission: make the word', misWin: 'Mission complete!',
+    qMath: (a, op, b) => `Do you know what ${a} ${op === '+' ? 'plus' : 'minus'} ${b} is? Grab the right number!`, qWord: w => `Let's make the word ${w.toLowerCase()}! Grab the letters in order.`, rightMath: (a, op, b, r) => `${r}! Yes! ${a} ${op === '+' ? 'plus' : 'minus'} ${b} is ${r}.`, wrongNum: v => `Oops, that is ${v}. Try again!`, wrongLetter: (v, n) => `Oops, that is ${v}. Look for the letter ${n}.`, join: (prev, l, now) => prev ? `${prev} and ${l}: ${now.toLowerCase()}` : l, nextLetter: n => `Now the letter ${n}.`, again: (a, op, b) => `${a} ${op === '+' ? 'plus' : 'minus'} ${b}?`, wordDone: w => `You made the word ${w.toLowerCase()}! Well done!`, recal: 'Calibrate again', back: '← Back to games', home: 'Back to the games menu', speakBtn: 'Turn the narration on or off', musicBtn: 'Turn the music on or off',
+    paused: 'Paused', pausedHint: 'Take a breath, drink some water and carry on when ready.', lostHint: 'Come back in front of the camera to continue.', resume: 'Resume', menu: 'Menu', pauseLbl: 'Pause', gearLbl: 'Settings', auto: 'Automatic',
+    go: 'Go!', jump: 'Jump!', duck: 'Duck!', lane: 'Switch lanes!', poseBreak: 'Pose break!', great: 'Great job!', almost: 'Almost! Next one', over: 'Game over!', record: 'New record!', best: 'Best', again: 'play again', handUp: 'Hand up', handsUp: 'Hands up', tapUp: 'Tap or press ↑',
+    showHand: 'Show your open hand in the middle', standMid: 'Stand still in the middle', holdMid: 'Hold still... ', ready: 'Ready!', noSee: "I can't see you", showHandShort: 'Show your hand', holdHand: 'Hold your hand still... ', captured: 'Hand captured!', poseHead: (i, n) => `Pose break ${i} of ${n}: do it and hold`, doPose: 'Do this: ',
+    loading: 'Downloading the motion detector (about 8 MB)...', asking: 'Asking permission to use the camera...', blocked: 'The camera was blocked. Allow the camera for this site in the browser permissions and try again.', camFail: e => "Couldn't turn on the camera: " + e + '. The page must be opened from an https address or straight from the file on the computer.', voiceTest: "Hi, Rael! Let's run with the dinosaurs!" }
+};
+let L = (() => { const q = new URLSearchParams(location.search).get('lang'); if (q === 'pt' || q === 'en') { gs.set('lang', q); return q } return gs.get('lang', 'pt') === 'en' ? 'en' : 'pt' })();
+const t = k => T[L][k];
+function applyLang() {
+  document.documentElement.lang = L === 'en' ? 'en' : 'pt-BR'; document.title = t('title');
+  document.querySelectorAll('[data-i]').forEach(el => el.innerHTML = t(el.dataset.i));
+  $('lPt').setAttribute('aria-checked', L === 'pt'); $('lEn').setAttribute('aria-checked', L === 'en');
+  $('pauseBtn').setAttribute('aria-label', t('pauseLbl')); $('gear').setAttribute('aria-label', t('gearLbl')); $('home').setAttribute('aria-label', t('home')); $('home').title = t('home'); if (soundOk) soundButtons();
+  fillVoices();
+}
+const setLang = l => { L = l; gs.set('lang', l); applyLang(); sfx.click() };
+
+// ---------- audio: effects and an original tribal soundtrack, all synthesised ----------
+const vol = { musicOff: gs.get('musicOff', false), music: gs.get('music', .5), sfx: gs.get('sfx', .8) };
+let ac, master, musicG, sfxG, noiseBuf;
+function audio() {
+  if (!ac) {
+    try { ac = new AudioContext() } catch { return null }
+    master = ac.createGain(); master.connect(ac.destination);
+    musicG = ac.createGain(); musicG.gain.value = (vol.musicOff ? 0 : vol.music) * .55; musicG.connect(master);
+    sfxG = ac.createGain(); sfxG.gain.value = vol.sfx; sfxG.connect(master);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+function tone(f, d, type, v, f2, out, at) {
+  if (!audio()) return; const t0 = at ?? ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + d);
+  g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + d); o.connect(g).connect(out || sfxG); o.start(t0); o.stop(t0 + d + .02);
+}
+function hiss(d, v, type, f1, f2, q = 1, out, at) {
+  if (!audio()) return; const t0 = at ?? ac.currentTime, n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  n.buffer = noiseBuf; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f1, t0); if (f2) f.frequency.exponentialRampToValueAtTime(f2, t0 + d);
+  g.gain.setValueAtTime(v, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + d); n.connect(f).connect(g).connect(out || sfxG); n.start(t0); n.stop(t0 + d + .02);
+}
+const beep = (f, d = .08, type = 'square', v = .06, f2) => tone(f, d, type, v, f2);
+const tune = n => n.forEach((f, i) => setTimeout(() => { tone(f, .22, 'triangle', .09); tone(f * 2, .15, 'sine', .03) }, i * 110));
+const sfx = {
+  click: () => tone(660, .06, 'triangle', .06, 880),
+  jump: () => { tone(300, .2, 'triangle', .1, 820); hiss(.18, .05, 'bandpass', 700, 2800, 2) },
+  land: () => hiss(.1, .08, 'lowpass', 700, 150),
+  lane: d => hiss(.14, .07, 'bandpass', d > 0 ? 900 : 2600, d > 0 ? 2600 : 900, 3),
+  slide: () => hiss(.35, .08, 'lowpass', 1800, 250),
+  egg: () => { tone(1319, .1, 'sine', .08); setTimeout(() => tone(1976, .16, 'sine', .07), 60) },
+  hit: () => { tone(130, .4, 'sawtooth', .12, 40); hiss(.3, .16, 'lowpass', 900, 80) },
+  roar: () => { if (!audio()) return; const t0 = ac.currentTime, o = ac.createOscillator(), l = ac.createOscillator(), lg = ac.createGain(), f = ac.createBiquadFilter(), g = ac.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(95, t0); o.frequency.linearRampToValueAtTime(70, t0 + .9); l.frequency.value = 18; lg.gain.value = 12; l.connect(lg).connect(o.frequency);
+    f.type = 'lowpass'; f.frequency.value = 700; g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(.14, t0 + .15); g.gain.exponentialRampToValueAtTime(.0001, t0 + 1);
+    o.connect(f).connect(g).connect(sfxG); o.start(t0); l.start(t0); o.stop(t0 + 1.05); l.stop(t0 + 1.05); hiss(.9, .05, 'bandpass', 400, 250, 2) },
+  screech: () => { tone(1700, .22, 'sawtooth', .025, 2500); setTimeout(() => tone(2300, .18, 'sawtooth', .02, 1600), 120) },
+  win: () => tune([784, 988, 1175, 1568]),
+  count: n => tone(n ? 660 : 990, n ? .12 : .3, 'triangle', .1),
+};
+// soundtrack: 112 bpm, A minor pentatonic, kick + bongos + shaker + bass + marimba
+const music = { on: false, step: 0, next: 0, timer: 0, light: false };
+const SCALE = [220, 261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3, 784];
+const ROOTS = [110, 87.3, 130.8, 98];
+const MEL = [[5, -1, 7, -1, 8, -1, 7, 5, -1, -1, 4, -1, 5, -1, -1, -1], [3, -1, 5, -1, 4, -1, 3, -1, 2, -1, -1, 3, 4, -1, -1, -1], [6, -1, 8, -1, 9, -1, 8, 6, -1, 5, -1, 6, 7, -1, 5, -1], [4, -1, 5, -1, 4, 3, -1, 2, 3, -1, -1, -1, 0, -1, -1, -1]];
+function musicStep(s, at) {
+  const bar = Math.floor(s / 16) % 4, i = s % 16, root = ROOTS[bar], lite = music.light;
+  if (!lite && (i === 0 || i === 8 || (i === 11 && bar % 2))) tone(120, .25, 'sine', .5, 45, musicG, at);
+  if (i === 4 || i === 12 || (i === 14 && bar === 3)) tone(240, .12, 'triangle', .22, 170, musicG, at);
+  if (i === 6 || i === 10) tone(330, .08, 'triangle', .12, 260, musicG, at);
+  if (i % 2 === 0) hiss(.04, i % 4 === 2 ? .07 : .035, 'highpass', 7000, 0, 1, musicG, at);
+  if (!lite && [0, 3, 8, 11, 14].includes(i)) tone(i === 11 ? root * 1.5 : root, .3, 'triangle', .28, 0, musicG, at);
+  const m = MEL[bar][i]; if (m >= 0 && (!lite || i % 4 === 0)) { const f = SCALE[m]; tone(f, .35, 'sine', .16, 0, musicG, at); tone(f * 4, .12, 'sine', .03, 0, musicG, at) }
+}
+function musicStart() {
+  if (music.on || !audio()) return; music.on = true; music.next = ac.currentTime + .1;
+  music.timer = setInterval(() => { while (music.next < ac.currentTime + .15) { musicStep(music.step++, music.next); music.next += 60 / 112 / 4 } }, 30);
+}
+function musicStop() { music.on = false; clearInterval(music.timer) }
+$('sMusic').value = vol.music; $('sSfx').value = vol.sfx;
+$('sMusic').oninput = e => { vol.music = +e.target.value; gs.set('music', vol.music); if (musicG) musicG.gain.value = (vol.musicOff ? 0 : vol.music) * .55; musicStart() };
+$('sSfx').oninput = e => { vol.sfx = +e.target.value; gs.set('sfx', vol.sfx); if (sfxG) sfxG.gain.value = vol.sfx };
+
+// ---------- voices: the most natural voice of the chosen language, or the one picked ----------
+const vcfg = { speak: store.get('speak', true), rate: gs.get('rate', 1) };
+$('sSpeak').checked = vcfg.speak; $('sRate').value = vcfg.rate;
+$('sSpeak').onchange = e => { vcfg.speak = e.target.checked; store.set('speak', vcfg.speak) };
+$('sRate').oninput = e => { vcfg.rate = +e.target.value; gs.set('rate', vcfg.rate) };
+const vScore = v => (/natural|neural|online/i.test(v.name) ? 8 : 0) + (/google/i.test(v.name) ? 4 : 0) + (/premium|enhanced|siri/i.test(v.name) ? 4 : 0) + (/^(pt-BR|en-US)$/i.test(v.lang.replace('_', '-')) ? 2 : 0) + (v.localService ? 0 : 1);
+const voiceList = () => (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => v.lang.toLowerCase().startsWith(L)).sort((a, b) => vScore(b) - vScore(a));
+function curVoice() { const list = voiceList(), name = gs.get('voice.' + L, ''); return list.find(v => v.name === name) || list[0] || null }
+function fillVoices() {
+  const sel = $('sVoice'), list = voiceList(), name = gs.get('voice.' + L, '');
+  sel.replaceChildren(new Option(t('auto') + (list[0] ? ' (' + list[0].name + ')' : ''), ''), ...list.map(v => new Option(v.name + ' · ' + v.lang, v.name)));
+  sel.value = list.some(v => v.name === name) ? name : '';
+}
+if (window.speechSynthesis) speechSynthesis.onvoiceschanged = fillVoices;
+$('sVoice').onchange = e => { gs.set('voice.' + L, e.target.value); say(t('voiceTest'), true) };
+$('bTestVoice').onclick = () => say(t('voiceTest'), true);
+// letter names for the voice; a lone accented vowel is read as its accent's name ("é agudo"), so vowels are ah/éh/óh
+const letterName = c => L === 'en' ? c : ({ A: 'ah', B: 'bê', C: 'cê', D: 'dê', E: 'éh', F: 'éfe', G: 'gê', H: 'agá', I: 'i', J: 'jota', K: 'cá', L: 'éle', M: 'ême', N: 'êne', O: 'óh', P: 'pê', Q: 'quê', R: 'érre', S: 'ésse', T: 'tê', U: 'u', V: 'vê', W: 'dáblio', X: 'xis', Y: 'ípsilon', Z: 'zê' })[c] || String(c).toLowerCase();
+function say(text, urgent) {
+  if (!vcfg.speak || !window.speechSynthesis || !text) return;
+  if (speechSynthesis.speaking && !urgent) return;
+  const u = new SpeechSynthesisUtterance(String(text).replace(/\+\s*\d+|\.\.\.|[↑]/g, ' ')); const v = curVoice();
+  u.lang = v?.lang || (L === 'en' ? 'en-US' : 'pt-BR'); if (v) u.voice = v; u.rate = vcfg.rate; u.pitch = 1.08;
+  if (urgent) speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+const shout = (k, ms, urgent = true) => { flash(t(k), ms); say(t(k), urgent) };
+
+// ---------- projection ----------
+const LW = 1.5, ZOFF = 2.2, PZ = 4, FAR = 48;
+let W, H, HY, FX, FY;
+function resize() { W = cv.width = innerWidth * pixelRatio(); H = cv.height = innerHeight * pixelRatio(); HY = H * .4; FY = (H * .9 - HY) * (PZ + ZOFF); FX = Math.min(W * .36 * (PZ + ZOFF) / (LW * 1.6), FY * .8); bgCache = null }
+addEventListener('resize', resize);
+const P = (x, y, z) => { const k = 1 / (z + PZ + ZOFF); return [W / 2 + x * k * FX, HY + FY * k - y * k * FX, k * FX] };
+
+// ---------- game state ----------
+const G = { state: 'menu', ctrl: 'keys', lane: 0, px: 0, py: 0, vy: 0, duck: 0, duckHold: false, land: 0, ph: 0, speed: 9, dist: 0, coins: 0, lives: 3, inv: 0, shake: 0, obs: [], scen: [], peb: [], fx: [], next: 20, t: 0, ch: null, chNext: 30, poseOk: false, poseAt: 0, best: store.get('best', 0) };
+for (let i = 0; i < 30; i++) G.scen.push(newScen(i * 1.7));
+for (let i = 0; i < 40; i++) G.peb.push({ x: rnd(-2.2, 2.2), z: rnd(0, FAR), r: rnd(.04, .1) });
+function newScen(z) {
+  const side = Math.random() < .5 ? -1 : 1, r = Math.random();
+  if (r < .08) return { side, x: rnd(10, 14), z, kind: 'brachio', s: rnd(.8, 1.1), ph: rnd(0, TAU) };
+  return { side, x: rnd(3.1, 7), z, kind: r < .5 ? 'palm' : r < .8 ? 'fern' : 'rock', s: rnd(.8, 1.25), ph: rnd(0, TAU) };
+}
+
+function reset() { misEnd(); G.msNext = 6; G.stars = 0; G.msN = 0; Object.assign(G, { lane: 0, px: 0, py: 0, vy: 0, duck: 0, land: 0, speed: 9, dist: 0, coins: 0, lives: 3, inv: 0, obs: [], next: 25, t: 0, state: 'run', ch: null, chNext: 30 }); zone = 0; $('pose').hidden = true; hud(); shout('go'); music.light = false; musicStart() }
+function act(m) {
+  light(m);
+  if (G.state === 'over' && m === 'up') { reset(); return }
+  if (G.state !== 'run') return;
+  if (m === 'left' && G.lane > -1) { G.lane--; sfx.lane(-1) }
+  if (m === 'right' && G.lane < 1) { G.lane++; sfx.lane(1) }
+  if (m === 'up' && G.py <= .01) { G.vy = 7.4; G.duck = 0; sfx.jump() }
+  if (m === 'down') { G.duck = .8; if (G.py > 0) G.vy = -11; sfx.slide() }
+}
+const lights = { left: 'mL', right: 'mR', up: 'mU', down: 'mD' };
+function light(m) { const el = $(lights[m]); if (!el) return; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 300) }
+let msgT;
+function flash(t, ms = 1200) { $('msg').textContent = t; clearTimeout(msgT); msgT = setTimeout(() => $('msg').textContent = '', ms) }
+function hud() { $('stars').textContent = G.stars || 0; $('score').textContent = Math.floor(G.dist) + ' m'; $('coins').textContent = G.coins; $('lives').textContent = '♥'.repeat(Math.max(0, G.lives)) + '♡'.repeat(3 - Math.max(0, G.lives)) }
+
+function spawn() {
+  if (misSpawn()) return;
+  const z = FAR, early = G.t < 15, r = Math.random(), lane = () => Math.floor(Math.random() * 3) - 1, big = () => ({ t: 'box', v: Math.random() < .5 ? 'rock' : 'trike' });
+  if (r < .22) { const l = lane(); for (let i = 0; i < 5; i++) G.obs.push({ t: 'coin', lane: l, z: z + i * 1.6 }) }
+  else if (r < .5 || early) { G.obs.push({ t: Math.random() < .5 ? 'low' : 'high', lane: lane(), z }); if (Math.random() < .6) G.obs.push({ t: 'coin', lane: lane(), z: z + 3.5 }) }
+  else if (r < .75) { const free = lane(); for (const l of [-1, 0, 1]) if (l !== free) G.obs.push({ ...big(), lane: l, z }); G.obs.push({ t: 'coin', lane: free, z }) }
+  else { const l = lane(); G.obs.push({ ...big(), lane: l, z }); G.obs.push({ t: Math.random() < .5 ? 'low' : 'high', lane: l === 0 ? pick([-1, 1]) : 0, z: z + 5 }) }
+  G.next = 9 + Math.random() * 5 - Math.min(4, G.t / 30);
+}
+
+// ---------- particles (screen space) ----------
+function emit(n, x, y, o) { for (let i = 0; i < n; i++) G.fx.push({ x, y, vx: rnd(-1, 1) * (o.sp || 200), vy: rnd(-1, .2) * (o.sp || 200), life: o.life || .5, max: o.life || .5, c: o.c || '#d9b27a', r: rnd(.5, 1) * (o.r || 8), g: o.g ?? 600 }) }
+function feet() { const [x, y, k] = P(G.px, G.py, 0); return [x, y, k] }
+
+function update(dt) {
+  G.px += (G.lane * LW - G.px) * Math.min(1, dt * 12);
+  const wasAir = G.py > 0;
+  G.vy -= 22 * dt; G.py = Math.max(0, G.py + G.vy * dt); if (G.py === 0) G.vy = 0;
+  if (wasAir && G.py === 0) { G.land = .15; if (G.state === 'run') sfx.land(); const [x, y, k] = feet(); emit(10, x, y, { r: k * .08, sp: k * 1.2, life: .4 }) }
+  G.land = Math.max(0, G.land - dt);
+  if (!G.duckHold) G.duck = Math.max(0, G.duck - dt);
+  const ducking = G.duck > 0 || G.duckHold;
+  if (ducking && G.py <= .01) { G.rollT = (G.rollT || 0) + dt; G.roll = (G.roll || 0) + dt * TAU / .55 } else { G.rollT = 0; G.roll = 0 }
+  const sp = G.state === 'run' ? G.speed : G.state === 'menu' ? 4 : 0;
+  const mv = sp * dt;
+  G.ph += mv * 1.6;
+  for (const s of G.scen) { s.z -= mv; if (s.z < -PZ - 1) Object.assign(s, newScen(FAR + rnd(0, 4))) }
+  for (const p of G.peb) { p.z -= mv; if (p.z < -PZ - 1) { p.z += FAR + PZ; p.x = rnd(-2.2, 2.2) } }
+  for (const f of G.fx) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += f.g * dt; f.life -= dt }
+  G.fx = G.fx.filter(f => f.life > 0);
+  G.shake = Math.max(0, G.shake - dt);
+  if (G.state !== 'run') return;
+  if (ducking && G.py === 0 && Math.random() < .5) { const [x, y, k] = feet(); emit(1, x + rnd(-.3, .3) * k, y, { r: k * .07, sp: k * .6, life: .35, g: 0 }) }
+  G.t += dt; G.speed = Math.min(19, 9 + G.t * .11); G.dist += mv; G.inv = Math.max(0, G.inv - dt);
+  posesTick(dt); misTick(dt);
+  if (!G.ch) { G.next -= mv; if (G.next <= 0) spawn() }
+  for (const o of G.obs) {
+    o.z -= mv;
+    if (!o.cue && o.z < 16) { o.cue = 1; if (o.v === 'trike') sfx.roar(); else if (o.t === 'high') sfx.screech() }
+    if (o.t === 'tok' && !o.done && o.z < -.35) { o.done = true; misMissed(o) }
+    if (o.done || o.z > .35 || o.z < -.35) continue;
+    if (Math.abs(o.lane * LW - G.px) > LW * .55) continue;
+    if (o.t === 'tok') { misCatch(o); continue }
+    if (o.t === 'coin') { o.done = true; G.coins++; const [x, y, k] = P(o.lane * LW, .6, 0); emit(8, x, y, { c: '#ffe680', r: k * .06, sp: k * 1.5, life: .5, g: 200 }); sfx.egg(); continue }
+    const hit = o.t === 'box' || (o.t === 'low' && G.py < .45) || (o.t === 'high' && !ducking);
+    if (hit && G.inv <= 0) {
+      o.done = true; G.lives--; G.inv = 1.5; G.shake = .35; sfx.hit();
+      const [x, y, k] = P(G.px, .8, 0); emit(14, x, y, { c: o.t === 'low' ? '#8b5a2b' : o.t === 'high' ? '#7b4fa3' : '#8f8b86', r: k * .09, sp: k * 2, life: .6 });
+      shout(o.t === 'low' ? 'jump' : o.t === 'high' ? 'duck' : 'lane', 900, !G.ms); if (G.lives <= 0) gameOver()
+    } else if (!hit) o.done = true;
+  }
+  G.obs = G.obs.filter(o => o.z > -PZ - 1 && !((o.t === 'coin' || o.t === 'tok') && o.done));
+  hud();
+}
+function gameOver() { misEnd(); G.state = 'over'; G.ch = null; $('pose').hidden = true; const d = Math.floor(G.dist), rec = d > G.best; G.best = Math.max(G.best, d); store.set('best', G.best); tune(rec ? [523, 659, 784, 1047] : [392, 330, 262]); music.light = true; flash(t(rec ? 'record' : 'over') + ' ' + d + ' m\n' + t('best') + ': ' + G.best + ' m\n' + t(cfg.mode === 'hands' && G.ctrl === 'cam' ? 'handUp' : G.ctrl === 'cam' ? 'handsUp' : 'tapUp') + ' = ' + t('again'), 99e6); say(t(rec ? 'record' : 'over') + ' ' + d + (L === 'en' ? ' metres. ' : ' metros. ') + t(G.ctrl === 'cam' ? (cfg.mode === 'hands' ? 'handUp' : 'handsUp') : 'tapUp') + ', ' + t('again'), true) }
+
+// ---------- missions ----------
+// Educational missions (sums and words). Self-contained: spawn() calls misSpawn(), the collision loop calls misCatch()/misMissed(),
+// drawObs() draws obstacles of type 'tok' { val, ok, row }. Renderer-independent so the 3D version can reuse it.
+const WORDS = {
+  pt: ['PONTO', 'BOLA', 'GATO', 'CASA', 'PATO', 'SAPO', 'OVO', 'DADO', 'LUA', 'SOL', 'MALA', 'BOLO', 'FOCA', 'VACA', 'PIPA', 'UVA', 'DINO', 'MOLA', 'RATO', 'FADA'],
+  en: ['SUN', 'CAT', 'DOG', 'EGG', 'BALL', 'DINO', 'FISH', 'CAKE', 'MOON', 'DUCK', 'TREE', 'STAR', 'BOAT', 'FROG', 'BEAR', 'KITE']
+};
+const ABC = 'ABCDEFGHIJLMNOPRSTUVZ';
+let misRow = 0;
+function misStart() {
+  const kinds = cfg.mis === 'both' ? (G.msN % 2 ? ['word'] : ['math']) : [cfg.mis];
+  const kind = kinds[0]; G.msN = (G.msN || 0) + 1;
+  if (kind === 'math') {
+    const hard = G.msN > 4, op = hard && Math.random() < .4 ? '-' : '+';
+    let a, b; if (op === '+') { a = 1 + Math.floor(Math.random() * (hard ? 9 : 5)); b = 1 + Math.floor(Math.random() * (hard ? 10 - a : 5)) } else { a = 3 + Math.floor(Math.random() * 7); b = 1 + Math.floor(Math.random() * (a - 1)) }
+    const r = op === '+' ? a + b : a - b;
+    G.ms = { kind, a, b, op, ans: r, done: false, delay: 2.2 };
+    say(T[L].qMath(a, op, b), true);
+  } else {
+    const w = pick(WORDS[L]);
+    G.ms = { kind, word: w, got: 0, done: false, delay: 2.4 };
+    say(T[L].qWord(w), true);
+  }
+  tune([523, 659, 784]); misShow();
+}
+function misShow() {
+  const m = G.ms; if (!m) { $('mission').hidden = true; return }
+  $('mission').hidden = false;
+  if (m.kind === 'math') { $('misHead').textContent = t('misHeadMath'); $('misBody').textContent = `${m.a} ${m.op === '-' ? '−' : '+'} ${m.b} = ${m.done ? m.ans : '?'}` }
+  else { $('misHead').textContent = t('misHeadWord') + ': ' + m.word; $('misBody').innerHTML = [...m.word].map((c, i) => `<i class="${i < m.got ? 'ok' : ''}">${i < m.got ? c : '&nbsp;'}</i>`).join('') }
+}
+function misEnd() { G.ms = null; if ($('mission')) $('mission').hidden = true; for (const o of G.obs) if (o.t === 'tok') o.done = true }
+function misTick(dt) {
+  if (cfg.mis === 'off' || G.ch) return;
+  if (!G.ms) { G.msNext = (G.msNext ?? 6) - dt; if (G.msNext <= 0) misStart(); return }
+  if (G.ms.delay > 0) G.ms.delay -= dt;
+  if (G.ms.done) { G.ms.end -= dt; if (G.ms.end <= 0) { misEnd(); G.msNext = rnd(7, 11) } }
+}
+const target = () => G.ms.kind === 'math' ? String(G.ms.ans) : G.ms.word[G.ms.got];
+function misSpawn() {
+  const m = G.ms;
+  if (!m || m.done || m.delay > 0 || G.obs.some(o => o.t === 'tok' && !o.done)) return false;
+  const right = target(), vals = [right];
+  while (vals.length < 3) {
+    const v = m.kind === 'math' ? String(Math.max(0, m.ans + pick([-3, -2, -1, 1, 2, 3]))) : ABC[Math.floor(Math.random() * ABC.length)];
+    if (!vals.includes(v)) vals.push(v);
+  }
+  vals.sort(() => Math.random() - .5); misRow++;
+  const z = Math.max(FAR, ...G.obs.filter(o => o.t !== 'coin').map(o => o.z + 5));
+  [-1, 0, 1].forEach((l, i) => G.obs.push({ t: 'tok', lane: l, z, val: vals[i], ok: vals[i] === right, row: misRow }));
+  G.next = 8; return true;
+}
+function misCatch(o) {
+  const m = G.ms; o.done = true;
+  for (const q of G.obs) if (q.row === o.row) q.done = true;
+  if (!m || m.done) return;
+  const [x, y, k] = P(o.lane * LW, .8, 0);
+  if (!o.ok) {
+    beep(220, .25, 'triangle', .07, 150); flash('✗ ' + o.val, 900);
+    say(m.kind === 'math' ? T[L].wrongNum(o.val) : T[L].wrongLetter(letterName(o.val), letterName(target())), true); return;
+  }
+  emit(18, x, y, { c: pick(['#ffe680', '#7ad05a', '#fff3c4']), r: k * .07, sp: k * 2.4, life: .7, g: 300 }); sfx.egg();
+  if (m.kind === 'math') { m.done = true; say(T[L].rightMath(m.a, m.op, m.b, m.ans), true); misWin() }
+  else {
+    const prev = m.word.slice(0, m.got); m.got++; const now = m.word.slice(0, m.got);
+    if (m.got >= m.word.length) { m.done = true; say(T[L].join(prev, letterName(o.val), now) + '. ' + T[L].wordDone(m.word), true); misWin() }
+    else { say(T[L].join(prev, letterName(o.val), now), true); flash(now, 900) }
+  }
+  misShow();
+}
+function misWin() { G.stars = (G.stars || 0) + 1; G.coins += 5; G.ms.end = 3.5; setTimeout(() => sfx.win(), 250); flash(t('misWin') + ' ⭐', 1800); const [x, y, k] = P(G.px, 1.6, 0); emit(30, x, y, { c: pick(['#ffd23f', '#7ad05a', '#ff9a5a']), r: k * .07, sp: k * 3, life: 1, g: 250 }) }
+function misMissed(o) {
+  const m = G.ms; if (!m || m.done || G.obs.some(q => q.row === o.row && q !== o && !q.done)) return;
+  say(m.kind === 'math' ? T[L].again(m.a, m.op, m.b) : T[L].nextLetter(letterName(target())), true);
+}
+
+// ---------- pose breaks ----------
+const BODY_POSES = [
+  { id: 't', name: { pt: 'Braços abertos', en: 'Arms out wide' }, arms: [[40, 40, 22, 40, 4, 40], [60, 40, 78, 40, 96, 40]] },
+  { id: 'up', name: { pt: 'Braços para cima', en: 'Arms up high' }, arms: [[40, 40, 30, 22, 24, 4], [60, 40, 70, 22, 76, 4]] },
+  { id: 'head', name: { pt: 'Mãos na cabeça', en: 'Hands on your head' }, arms: [[40, 40, 24, 30, 40, 10], [60, 40, 76, 30, 60, 10]] },
+  { id: 'rex', name: { pt: 'Bracinhos de T-Rex', en: 'T-Rex arms' }, arms: [[40, 40, 37, 58, 47, 54], [60, 40, 63, 58, 53, 54]] },
+  { id: 'one', name: { pt: 'Um braço para cima', en: 'One arm up' }, arms: [[40, 40, 32, 22, 28, 4], [60, 40, 65, 58, 67, 76]] },
+];
+const HAND_POSES = [
+  { id: 'fist', name: { pt: 'Mão fechada', en: 'Closed fist' }, f: [0, 0, 0, 0] },
+  { id: 'one', name: { pt: 'Um dedo', en: 'One finger' }, f: [1, 0, 0, 0] },
+  { id: 'two', name: { pt: 'Dois dedos', en: 'Two fingers' }, f: [1, 1, 0, 0] },
+  { id: 'three', name: { pt: 'Três dedos', en: 'Three fingers' }, f: [1, 1, 1, 0] },
+];
+function bodySvg(p) {
+  const arm = a => `<polyline points="${a.join(',')}" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return `<svg viewBox="0 0 100 120" aria-hidden="true"><circle cx="50" cy="${p.id === 'head' ? 22 : 20}" r="11" fill="#ffd23f"/><line x1="50" y1="32" x2="50" y2="75" stroke="#fff" stroke-width="8" stroke-linecap="round"/><polyline points="38,112 50,75 62,112" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>${p.arms.map(arm).join('')}</svg>`;
+}
+function handSvg(p) {
+  const fing = p.f.map((e, i) => `<rect x="${27 + i * 12}" y="${e ? 12 : 44}" width="10" height="${e ? 48 : 18}" rx="5" fill="#ffd23f"/>`).join('');
+  return `<svg viewBox="0 0 100 120" aria-hidden="true">${fing}<rect x="24" y="52" width="50" height="52" rx="16" fill="#ffd23f"/><rect x="${p.f.some(Boolean) ? 66 : 54}" y="${p.f.some(Boolean) ? 58 : 60}" width="${p.f.some(Boolean) ? 24 : 26}" height="12" rx="6" fill="#f0b92c" transform="rotate(${p.f.some(Boolean) ? -35 : 0} 78 64)"/></svg>`;
+}
+function posesTick(dt) {
+  if (G.ctrl !== 'cam' || !cfg.poses || (cfg.mode === 'body' && !base)) return;
+  if (!G.ch) { G.chNext -= dt; if (G.chNext <= 0 && !G.ms) { G.ch = { phase: 'clear', t: 6 }; shout('poseBreak', 1600); tune([523, 659, 784]); music.light = true } return }
+  const c = G.ch;
+  if (c.phase === 'clear') {
+    c.t -= dt;
+    if (c.t <= 0 || !G.obs.some(o => o.t !== 'coin' && o.t !== 'tok' && o.z > -.5)) { const list = cfg.mode === 'hands' ? HAND_POSES : BODY_POSES, a = pick(list); let b = pick(list); while (b === a) b = pick(list); Object.assign(c, { phase: 'pose', list: [a, b], i: 0 }); startPose() }
+    return;
+  }
+  const p = c.list[c.i];
+  c.t -= dt;
+  const ok = G.poseOk && performance.now() - G.poseAt < 300;
+  c.hold = ok ? c.hold + dt : Math.max(0, c.hold - dt * .6);
+  $('poseBar').style.width = Math.min(100, c.hold / 1.2 * 100) + '%';
+  $('poseTime').style.width = Math.max(0, c.t / 8 * 100) + '%';
+  if (c.hold >= 1.2) { G.coins += 5; sfx.win(); flash(t('great') + ' +5', 1100); say(t('great'), true); const [x, y, k] = P(G.px, 1.5, 0); emit(24, x, y, { c: pick(['#ffe680', '#7ad05a', '#ff9a5a']), r: k * .07, sp: k * 3, life: .9, g: 300 }); nextPose() }
+  else if (c.t <= 0) { shout('almost', 1000); beep(300, .2, 'triangle', .06, 200); nextPose() }
+  function nextPose() { c.i++; if (c.i < c.list.length) startPose(); else { G.ch = null; G.chNext = rnd(35, 45); G.next = 6; $('pose').hidden = true; music.light = false } }
+}
+function startPose() { const c = G.ch, p = c.list[c.i]; c.t = 8; c.hold = 0; G.poseOk = false; $('poseFig').innerHTML = cfg.mode === 'hands' ? handSvg(p) : bodySvg(p); $('poseName').textContent = p.name[L]; $('poseHead').textContent = T[L].poseHead(c.i + 1, c.list.length); setTimeout(() => say(t('doPose') + p.name[L]), 900); $('poseBar').style.width = '0%'; $('pose').hidden = false; $('msg').textContent = '' }
+const curPose = () => G.ch?.phase === 'pose' ? G.ch.list[G.ch.i] : null;
+function checkBody(p, lm, sh, sw, torso) {
+  const v = i => (lm[i].visibility ?? 1) > .3, R = lm[16], L = lm[15], nose = lm[0];
+  if (!v(15) || !v(16)) return false;
+  const outR = (lm[12].x - R.x) / sw, outL = (L.x - lm[11].x) / sw;
+  switch (p.id) {
+    case 't': return outR > 1.1 && outL > 1.1 && Math.abs(R.y - lm[12].y) < .7 * sw && Math.abs(L.y - lm[11].y) < .7 * sw;
+    case 'up': return R.y < nose.y && L.y < nose.y;
+    case 'head': return R.y < sh.y && L.y < sh.y && R.y > nose.y - 1.2 * sw && L.y > nose.y - 1.2 * sw && Math.abs(R.x - nose.x) < 1.1 * sw && Math.abs(L.x - nose.x) < 1.1 * sw;
+    case 'rex': return [R, L].every(w => w.y > sh.y + .1 * torso && w.y < sh.y + .65 * torso && Math.abs(w.x - sh.x) < .9 * sw) && lm[13].y > sh.y && lm[14].y > sh.y;
+    case 'one': return (R.y < nose.y && L.y > sh.y) || (L.y < nose.y && R.y > sh.y);
+  }
+  return false;
+}
+function checkHand(p, lm) {
+  const d = (a, b) => Math.hypot(lm[a].x - lm[b].x, lm[a].y - lm[b].y);
+  const ext = [[8, 6], [12, 10], [16, 14], [20, 18]].map(([t, j]) => d(t, 0) > d(j, 0) * 1.15 ? 1 : 0);
+  return ext.every((e, i) => e === p.f[i]);
+}
+
+// ---------- drawing ----------
+let bgCache = null;
+function drawBackdrop() {
+  // sky, sun, mountains and hills are static: draw them once per size
+  if (!bgCache) {
+    bgCache = document.createElement('canvas'); bgCache.width = W; bgCache.height = Math.ceil(HY + 4);
+    const b = bgCache.getContext('2d');
+    let g = b.createLinearGradient(0, 0, 0, HY); g.addColorStop(0, '#3f9fd1'); g.addColorStop(.65, '#9fd3d8'); g.addColorStop(1, '#ffd79a');
+    b.fillStyle = g; b.fillRect(0, 0, W, HY + 4);
+    const sx = W * .7, sy = HY * .42, sr = H * .07;
+    g = b.createRadialGradient(sx, sy, sr * .5, sx, sy, sr * 3); g.addColorStop(0, '#fff6c8'); g.addColorStop(1, '#fff6c800');
+    b.fillStyle = g; b.fillRect(sx - sr * 3, sy - sr * 3, sr * 6, sr * 6); b.fillStyle = '#fff1b0'; b.beginPath(); b.arc(sx, sy, sr, 0, TAU); b.fill();
+    const ridge = (c, base, amp, f, seed) => { b.fillStyle = c; b.beginPath(); b.moveTo(0, HY + 4); for (let x = 0; x <= W + 10; x += W / 60) b.lineTo(x, HY - base - amp * (Math.sin(x / W * f + seed) * .6 + Math.sin(x / W * f * 2.7 + seed * 2) * .4)); b.lineTo(W, HY + 4); b.fill() };
+    ridge('#b494b0', H * .1, H * .04, 7, 1);
+    for (const [vx, vh, vw] of [[.2, .2, .17], [.86, .14, .13]]) {
+      const x = W * vx, top = HY - H * vh, w = W * vw;
+      b.fillStyle = '#6d4c63'; b.beginPath(); b.moveTo(x - w, HY); b.lineTo(x - w * .16, top); b.lineTo(x + w * .16, top); b.lineTo(x + w, HY); b.fill();
+      b.fillStyle = '#ff7b29'; b.beginPath(); b.moveTo(x - w * .16, top); b.lineTo(x + w * .16, top); b.lineTo(x + w * .07, top + H * .03); b.lineTo(x - w * .04, top + H * .05); b.fill();
+    }
+    ridge('#7fae6b', H * .035, H * .025, 11, 3);
+    ridge('#4c9a52', H * .012, H * .02, 17, 5);
+  }
+  cx.drawImage(bgCache, 0, 0);
+}
+function drawSkyLife(time) {
+  // volcano smoke and flying pterosaurs in the distance
+  for (const [vx, vh] of [[.2, .2], [.86, .14]]) for (let i = 0; i < 5; i++) {
+    const p = ((time * .12 + i / 5) % 1), x = W * vx + Math.sin(p * 5 + i) * H * .02 + p * H * .05, y = HY - H * vh - p * H * .16;
+    cx.fillStyle = `rgba(110,95,105,${.45 * (1 - p)})`; cx.beginPath(); cx.arc(x, y, H * (.015 + p * .035), 0, TAU); cx.fill();
+  }
+  cx.strokeStyle = '#4a3550'; cx.lineWidth = Math.max(2, H * .004); cx.lineCap = 'round';
+  for (let i = 0; i < 3; i++) {
+    const x = ((time * (30 + i * 9) + i * W * .45) % (W * 1.4)) - W * .2, y = HY * (.18 + i * .12) + Math.sin(time + i) * 8, s = H * (.018 - i * .003), f = Math.sin(time * 6 + i) * s * .6;
+    cx.beginPath(); cx.moveTo(x - s * 2, y - f); cx.quadraticCurveTo(x - s, y - s * .6 - f * .5, x, y); cx.quadraticCurveTo(x + s, y - s * .6 - f * .5, x + s * 2, y - f); cx.stroke();
+  }
+}
+function poly(pts, fill) { cx.beginPath(); pts.forEach((p, i) => i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1])); cx.closePath(); cx.fillStyle = fill; cx.fill() }
+function drawGround() {
+  const g = cx.createLinearGradient(0, HY, 0, H); g.addColorStop(0, '#79c15a'); g.addColorStop(1, '#3c8a37');
+  cx.fillStyle = g; cx.fillRect(0, HY, W, H - HY);
+  const rw = LW * 1.6, near = -PZ - 1.5;
+  poly([P(-rw - .35, 0, FAR), P(rw + .35, 0, FAR), P(rw + .35, 0, near), P(-rw - .35, 0, near)], '#a8743c');
+  poly([P(-rw, 0, FAR), P(rw, 0, FAR), P(rw, 0, near), P(-rw, 0, near)], '#d6a866');
+  // lane borders made of stones that scroll with the run
+  const off = G.dist % 1.6;
+  for (let z = FAR - off; z > near; z -= 1.6) for (const lx of [-LW / 2, LW / 2]) { const [x, y, k] = P(lx, 0, z); cx.fillStyle = '#9b6a35'; cx.beginPath(); cx.ellipse(x, y, k * .13, k * .05, 0, 0, TAU); cx.fill() }
+  cx.fillStyle = '#b98a4f';
+  for (const p of G.peb) { if (p.z > FAR) continue; const [x, y, k] = P(p.x, 0, p.z); cx.beginPath(); cx.ellipse(x, y, k * p.r * 1.6, k * p.r * .6, 0, 0, TAU); cx.fill() }
+}
+function drawScen(s, time) {
+  if (s.z > FAR) return;
+  const [x, y, k0] = P(s.side * s.x, 0, s.z), k = k0 * s.s;
+  cx.globalAlpha = Math.min(1, (FAR - s.z) / 6);
+  if (s.kind === 'palm') {
+    const tx = x + s.side * k * .5, ty = y - k * 2.8;
+    cx.strokeStyle = '#8a5a2b'; cx.lineWidth = k * .2; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(x, y); cx.quadraticCurveTo(x + s.side * k * .05, y - k * 1.6, tx, ty); cx.stroke();
+    cx.strokeStyle = '#6e4420'; cx.lineWidth = k * .04; for (let i = 1; i < 6; i++) { const t = i / 6, bx = x + (tx - x) * t * t, by = y + (ty - y) * t; cx.beginPath(); cx.moveTo(bx - k * .1, by); cx.lineTo(bx + k * .1, by - k * .03); cx.stroke() }
+    for (let i = 0; i < 7; i++) {
+      const a = -Math.PI / 2 + (i - 3) * .5 + Math.sin(time * 1.5 + s.ph + i) * .05;
+      cx.fillStyle = i % 2 ? '#2f8f3a' : '#3fa94a'; cx.save(); cx.translate(tx, ty); cx.rotate(a); cx.beginPath(); cx.ellipse(k * .75, k * .12, k * .8, k * .17, .25, 0, TAU); cx.fill(); cx.restore();
+    }
+    cx.fillStyle = '#7a4a1e'; cx.beginPath(); cx.arc(tx - k * .1, ty + k * .1, k * .1, 0, TAU); cx.arc(tx + k * .1, ty + k * .12, k * .1, 0, TAU); cx.fill();
+  } else if (s.kind === 'fern') {
+    for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * .38; cx.fillStyle = i % 2 ? '#2e8a3a' : '#43a84c'; cx.save(); cx.translate(x, y); cx.rotate(a); cx.beginPath(); cx.ellipse(k * .55, 0, k * .6, k * .13, 0, 0, TAU); cx.fill(); cx.restore() }
+  } else if (s.kind === 'rock') {
+    cx.fillStyle = '#8f8b86'; cx.beginPath(); cx.ellipse(x, y - k * .25, k * .6, k * .35, 0, Math.PI, 0); cx.fill(); cx.fillStyle = '#a9a59f'; cx.beginPath(); cx.ellipse(x - k * .15, y - k * .38, k * .25, k * .12, 0, 0, TAU); cx.fill();
+    cx.fillStyle = '#5d9a4a'; cx.beginPath(); cx.ellipse(x + k * .2, y - k * .5, k * .2, k * .07, 0, 0, TAU); cx.fill();
+  } else {
+    const step = Math.sin(time * 2 + s.ph), d = -s.side;
+    cx.fillStyle = '#5f8a6e';
+    for (const [lx, o] of [[-.9, 1], [-.5, -1], [.5, 1], [.9, -1]]) cx.fillRect(x + lx * k * d - k * .12, y - k * 1.3 + Math.max(0, step * o) * k * .1, k * .24, k * 1.3);
+    cx.beginPath(); cx.ellipse(x, y - k * 1.5, k * 1.3, k * .65, 0, 0, TAU); cx.fill();
+    cx.strokeStyle = '#5f8a6e'; cx.lineCap = 'round'; cx.lineWidth = k * .35; cx.beginPath(); cx.moveTo(x + d * k * 1, y - k * 1.7); cx.quadraticCurveTo(x + d * k * 1.9, y - k * 2.6, x + d * k * 1.8, y - k * 3.6); cx.stroke();
+    cx.lineWidth = k * .25; cx.beginPath(); cx.moveTo(x - d * k * 1.2, y - k * 1.5); cx.quadraticCurveTo(x - d * k * 2.2, y - k * 1.2, x - d * k * 2.8, y - k * 1.0); cx.stroke();
+    cx.beginPath(); cx.ellipse(x + d * k * 1.95, y - k * 3.7, k * .35, k * .2, 0, 0, TAU); cx.fill();
+    cx.fillStyle = '#7da98b'; cx.beginPath(); cx.ellipse(x, y - k * 1.75, k * .9, k * .25, 0, 0, TAU); cx.fill();
+  }
+  cx.globalAlpha = 1;
+}
+function shadow(x, y, k, w) { cx.fillStyle = '#0000002e'; cx.beginPath(); cx.ellipse(x, y, k * w, k * w * .25, 0, 0, TAU); cx.fill() }
+function drawObs(o, time) {
+  const [x, y, k] = P(o.lane * LW, 0, o.z);
+  cx.globalAlpha = Math.min(1, (FAR - o.z) / 8);
+  if (o.t === 'tok') {
+    const bob = Math.sin(time * 3 + o.lane) * k * .05, ty = y - k * .78 + bob, r = k * .36;
+    shadow(x, y, k, .35);
+    const g = cx.createRadialGradient(x - r * .35, ty - r * .4, r * .1, x, ty, r);
+    g.addColorStop(0, '#fff3c4'); g.addColorStop(1, '#e0a93a'); cx.fillStyle = g;
+    cx.strokeStyle = '#7a4a1e'; cx.lineWidth = k * .045;
+    cx.beginPath(); cx.arc(x, ty, r, 0, TAU); cx.fill(); cx.stroke();
+    cx.fillStyle = '#3a210f'; cx.font = `800 ${r * 1.25}px "Baloo 2",system-ui,sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    cx.fillText(o.val, x, ty + r * .08); cx.textAlign = 'start'; cx.textBaseline = 'alphabetic';
+  } else if (o.t === 'coin') {
+    const bob = Math.sin(time * 4 + o.z) * k * .06, ey = y - k * .55 + bob;
+    shadow(x, y, k, .2);
+    cx.fillStyle = '#fff8e6'; cx.beginPath(); cx.ellipse(x, ey, k * .2, k * .27, 0, 0, TAU); cx.fill();
+    cx.fillStyle = '#7cc0a0'; for (const [a, b, r] of [[-.07, -.1, .05], [.08, 0, .04], [-.02, .12, .035]]) { cx.beginPath(); cx.arc(x + a * k, ey + b * k, r * k, 0, TAU); cx.fill() }
+    cx.fillStyle = '#ffffffcc'; cx.beginPath(); cx.ellipse(x - k * .07, ey - k * .12, k * .04, k * .07, -.4, 0, TAU); cx.fill();
+  } else if (o.t === 'low') {
+    const w = k * 1.4, h = k * .5;
+    shadow(x, y, k, .8);
+    cx.fillStyle = '#8b5a2b'; cx.beginPath(); cx.roundRect(x - w / 2, y - h, w, h, h / 2); cx.fill();
+    cx.strokeStyle = '#6e4420'; cx.lineWidth = k * .04; for (let i = -2; i <= 2; i++) { cx.beginPath(); cx.moveTo(x + i * w * .16 - k * .1, y - h * .8); cx.lineTo(x + i * w * .16 + k * .1, y - h * .25); cx.stroke() }
+    cx.fillStyle = '#d8a66a'; cx.beginPath(); cx.ellipse(x + w / 2 - h * .15, y - h / 2, h * .22, h * .48, 0, 0, TAU); cx.fill();
+    cx.strokeStyle = '#a8743c'; cx.lineWidth = k * .025; cx.beginPath(); cx.ellipse(x + w / 2 - h * .15, y - h / 2, h * .11, h * .26, 0, 0, TAU); cx.stroke();
+    cx.fillStyle = '#4c9a52'; cx.beginPath(); cx.ellipse(x - w * .2, y - h, k * .18, k * .06, 0, 0, TAU); cx.fill();
+  } else if (o.t === 'high') {
+    const fy = y - k * 1.35 + Math.sin(time * 3 + o.z) * k * .05, flap = Math.sin(time * 9 + o.z);
+    shadow(x, y, k, .55);
+    cx.fillStyle = '#7b4fa3';
+    for (const d of [-1, 1]) { cx.beginPath(); cx.moveTo(x + d * k * .15, fy - k * .05); cx.quadraticCurveTo(x + d * k * .7, fy - k * .55 * flap - k * .2, x + d * k * 1.15, fy - k * .3 * flap); cx.lineTo(x + d * k * .55, fy + k * .1); cx.closePath(); cx.fill() }
+    cx.fillStyle = '#5c3a80'; cx.beginPath(); cx.ellipse(x, fy, k * .22, k * .18, 0, 0, TAU); cx.fill();
+    cx.fillStyle = '#9b6cc4'; cx.beginPath(); cx.arc(x, fy - k * .2, k * .14, 0, TAU); cx.fill();
+    cx.beginPath(); cx.moveTo(x - k * .05, fy - k * .3); cx.lineTo(x - k * .25, fy - k * .55); cx.lineTo(x + k * .06, fy - k * .32); cx.fill();
+    cx.fillStyle = '#ffc94a'; cx.beginPath(); cx.moveTo(x - k * .06, fy - k * .14); cx.lineTo(x + k * .06, fy - k * .14); cx.lineTo(x, fy + k * .05); cx.fill();
+    cx.fillStyle = '#fff'; for (const d of [-1, 1]) { cx.beginPath(); cx.arc(x + d * k * .06, fy - k * .22, k * .035, 0, TAU); cx.fill() }
+  } else if (o.v === 'rock') {
+    shadow(x, y, k, .75);
+    cx.fillStyle = '#8f8b86'; cx.beginPath(); const pts = [[-.7, 0], [-.75, -.6], [-.45, -1.3], [.1, -1.55], [.6, -1.2], [.75, -.5], [.68, 0]]; pts.forEach(([a, b], i) => i ? cx.lineTo(x + a * k, y + b * k) : cx.moveTo(x + a * k, y + b * k)); cx.closePath(); cx.fill();
+    cx.fillStyle = '#a9a59f'; cx.beginPath(); cx.ellipse(x - k * .2, y - k * 1.1, k * .3, k * .18, -.4, 0, TAU); cx.fill();
+    cx.fillStyle = '#6f6b66'; cx.beginPath(); cx.ellipse(x + k * .3, y - k * .4, k * .3, k * .25, 0, 0, TAU); cx.fill();
+    cx.fillStyle = '#5d9a4a'; cx.beginPath(); cx.ellipse(x + k * .05, y - k * 1.5, k * .3, k * .08, .2, 0, TAU); cx.fill();
+  } else {
+    // triceratops facing the runner
+    shadow(x, y, k, .8);
+    cx.fillStyle = '#c96a2c'; for (const d of [-1, 1]) for (const e of [.35, .6]) cx.fillRect(x + d * k * e - k * .1, y - k * .55, k * .2, k * .55);
+    cx.beginPath(); cx.ellipse(x, y - k * .75, k * .7, k * .45, 0, 0, TAU); cx.fill();
+    cx.fillStyle = '#a14f1e'; cx.beginPath(); cx.arc(x, y - k * 1.1, k * .62, Math.PI, 0); cx.fill();
+    cx.fillStyle = '#ffd08a'; for (let i = -3; i <= 3; i++) { const a = Math.PI + (i + 3) / 6 * Math.PI; cx.beginPath(); cx.arc(x + Math.cos(a) * k * .55, y - k * 1.1 + Math.sin(a) * k * .55, k * .05, 0, TAU); cx.fill() }
+    cx.fillStyle = '#e27f3a'; cx.beginPath(); cx.ellipse(x, y - k * .95, k * .32, k * .36, 0, 0, TAU); cx.fill();
+    cx.fillStyle = '#f3e6c8';
+    for (const d of [-1, 1]) { cx.beginPath(); cx.moveTo(x + d * k * .14, y - k * 1.18); cx.lineTo(x + d * k * .3, y - k * 1.6); cx.lineTo(x + d * k * .24, y - k * 1.12); cx.fill() }
+    cx.beginPath(); cx.moveTo(x - k * .06, y - k * .8); cx.lineTo(x, y - k * 1.0); cx.lineTo(x + k * .06, y - k * .8); cx.fill();
+    cx.fillStyle = '#fff'; for (const d of [-1, 1]) { cx.beginPath(); cx.arc(x + d * k * .14, y - k * 1.03, k * .07, 0, TAU); cx.fill() }
+    cx.fillStyle = '#2a1a12'; for (const d of [-1, 1]) { cx.beginPath(); cx.arc(x + d * k * .14, y - k * 1.02, k * .035, 0, TAU); cx.fill() }
+    cx.fillStyle = '#a14f1e'; cx.beginPath(); cx.ellipse(x, y - k * .7, k * .12, k * .05, 0, 0, TAU); cx.fill();
+  }
+  cx.globalAlpha = 1;
+}
+function limb(x1, y1, x2, y2, w, c) { cx.strokeStyle = c; cx.lineWidth = w; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke() }
+function drawPlayer(time) {
+  const [x, gy, k] = P(G.px, 0, 0), [, y] = P(G.px, G.py, 0);
+  shadow(x, gy, k, .45 / (1 + G.py * .5));
+  if (G.inv > 0 && Math.floor(time * 12) % 2) return;
+  const u = k * .33, air = G.py > 0, duck = (G.duck > 0 || G.duckHold) && !air, run = G.state === 'run' && !air && !duck;
+  const s = Math.sin(G.ph), c2 = Math.cos(G.ph), bob = run ? Math.abs(s) * u * .15 : 0;
+  const lean = Math.max(-.35, Math.min(.35, (G.lane * LW - G.px) * .4)), sq = G.land > 0 ? 1 - G.land * 1.6 : air ? 1.06 : 1;
+  const skin = '#e8a978', fur = '#f2a33a', hair = '#4a2c17';
+  if (duck) { drawRoll(x, y, u, lean, skin, fur, hair); return }
+  cx.save(); cx.translate(x, y - bob); cx.rotate(lean); cx.scale(2 - sq, sq);
+  if (air) {
+    limb(-u * .3, -u * 1.25, -u * .55, -u * .7, u * .34, skin); limb(u * .3, -u * 1.25, u * .55, -u * .7, u * .34, skin);
+    limb(-u * .55, -u * 2.3, -u * 1.05, -u * 3.2, u * .28, skin); limb(u * .55, -u * 2.3, u * 1.05, -u * 3.2, u * .28, skin);
+  } else {
+    const lA = Math.max(0, s) * u * .5, lB = Math.max(0, -s) * u * .5;
+    limb(-u * .3, -u * 1.25, -u * .32, -lA, u * .34, skin); limb(u * .3, -u * 1.25, u * .32, -lB, u * .34, skin);
+    cx.fillStyle = '#7a4a2a'; cx.beginPath(); cx.ellipse(-u * .32, -lA, u * .24, u * .14, 0, 0, TAU); cx.ellipse(u * .32, -lB, u * .24, u * .14, 0, 0, TAU); cx.fill();
+    limb(-u * .6, -u * 2.25, -u * .95, -u * 1.45 + c2 * u * .35, u * .28, skin); limb(u * .6, -u * 2.25, u * .95, -u * 1.45 - c2 * u * .35, u * .28, skin);
+  }
+  // fur tunic with spots
+  cx.fillStyle = fur; cx.beginPath(); cx.moveTo(-u * .62, -u * 2.45); cx.lineTo(u * .62, -u * 2.45); cx.lineTo(u * .72, -u * 1.15); cx.lineTo(u * .3, -u * 1.0); cx.lineTo(0, -u * 1.15); cx.lineTo(-u * .35, -u * .98); cx.lineTo(-u * .72, -u * 1.15); cx.closePath(); cx.fill();
+  cx.fillStyle = '#7a4a1e'; for (const [a, b] of [[-.3, -2.1], [.25, -1.9], [-.1, -1.5], [.4, -1.35], [-.45, -1.4], [.05, -2.3]]) { cx.beginPath(); cx.ellipse(a * u, b * u, u * .1, u * .07, .5, 0, TAU); cx.fill() }
+  // head from behind: messy hair and a bone
+  cx.fillStyle = skin; cx.beginPath(); cx.arc(-u * .55, -u * 2.95, u * .13, 0, TAU); cx.arc(u * .55, -u * 2.95, u * .13, 0, TAU); cx.fill();
+  cx.fillStyle = hair; cx.beginPath(); cx.arc(0, -u * 2.95, u * .58, 0, TAU); cx.fill();
+  for (let i = 0; i < 7; i++) { const a = Math.PI + i / 6 * Math.PI; cx.beginPath(); cx.arc(Math.cos(a) * u * .52, -u * 2.95 + Math.sin(a) * u * .52, u * .17, 0, TAU); cx.fill() }
+  cx.fillStyle = '#f5efe0'; cx.save(); cx.translate(0, -u * 3.45); cx.rotate(-.25); cx.fillRect(-u * .4, -u * .05, u * .8, u * .1); for (const d of [-1, 1]) { cx.beginPath(); cx.arc(d * u * .42, -u * .06, u * .08, 0, TAU); cx.arc(d * u * .42, u * .06, u * .08, 0, TAU); cx.fill() } cx.restore();
+  cx.restore();
+}
+// forward roll seen from behind: a tucked ball turning over; head, hands and feet go round it
+function drawRoll(x, y, u, lean, skin, fur, hair) {
+  const tk = Math.min(1, (G.rollT || 0) / .12), R = u * (1.6 - .65 * tk), a = G.roll || 0;
+  cx.save(); cx.translate(x, y); cx.rotate(lean * .5);
+  const at = (ang, r) => { const yy = -R - Math.cos(ang) * r, z = -Math.sin(ang); return { y: yy, z, k: 1 + z * .12 } };
+  const parts = [
+    { ang: a, d: q => { // head: hair and bone
+      cx.fillStyle = hair; cx.beginPath(); cx.arc(0, q.y, u * .55 * q.k, 0, TAU); cx.fill();
+      cx.fillStyle = '#f5efe0'; cx.save(); cx.translate(0, q.y - u * .45 * Math.sign(Math.cos(a) || 1)); cx.rotate(-.25 + a); cx.fillRect(-u * .35, -u * .05, u * .7, u * .1); cx.restore() } },
+    { ang: a + Math.PI, d: q => { for (const sd of [-1, 1]) { cx.fillStyle = skin; cx.beginPath(); cx.ellipse(sd * u * .34, q.y, u * .17 * q.k, u * .26 * q.k, sd * .3, 0, TAU); cx.fill(); cx.fillStyle = '#7a4a2a'; const fy = q.y + Math.cos(a) * u * .22; cx.beginPath(); cx.ellipse(sd * u * .4, fy, u * .15 * q.k, u * .08 * q.k, sd * .3, 0, TAU); cx.fill() } } },
+    { ang: a + Math.PI * .55, d: q => { cx.fillStyle = skin; for (const sd of [-1, 1]) { cx.beginPath(); cx.arc(sd * R * .82, q.y, u * .17 * q.k, 0, TAU); cx.fill() } } },
+  ].map(p => ({ ...p, q: at(p.ang, R * .82) }));
+  parts.filter(p => p.q.z < 0).forEach(p => p.d(p.q));
+  // the tucked body: fur ball with spots rolling over it
+  const g = cx.createRadialGradient(-R * .3, -R * 1.35, R * .1, 0, -R, R);
+  g.addColorStop(0, '#ffc566'); g.addColorStop(1, fur); cx.fillStyle = g;
+  cx.beginPath(); cx.ellipse(0, -R, R * 1.05, R, 0, 0, TAU); cx.fill();
+  cx.fillStyle = '#7a4a1e';
+  for (const [o, sx] of [[0, -.3], [1.1, .35], [2.2, -.05], [3.3, .4], [4.4, -.45], [5.5, .1]]) { const q = at(a + o, R * .7); if (q.z > -.2) { cx.globalAlpha = Math.min(1, (q.z + .2) * 2); cx.beginPath(); cx.ellipse(sx * R, q.y, R * .13, R * .09 * Math.max(.2, q.z), 0, 0, TAU); cx.fill() } }
+  cx.globalAlpha = 1;
+  // speed arcs that show the turning
+  cx.strokeStyle = '#fff8'; cx.lineWidth = Math.max(2, u * .08); cx.lineCap = 'round';
+  for (const sd of [-1, 1]) { cx.beginPath(); cx.arc(0, -R, R * 1.25, sd > 0 ? -.9 : Math.PI - .4, sd > 0 ? .4 : Math.PI + .9); cx.stroke() }
+  parts.filter(p => p.q.z >= 0).forEach(p => p.d(p.q));
+  cx.restore();
+}
+function drawFx() { for (const f of G.fx) { cx.globalAlpha = Math.max(0, f.life / f.max); cx.fillStyle = f.c; cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, TAU); cx.fill() } cx.globalAlpha = 1 }
+
+// ---------- 3D graphics (render3d.js, Three.js). The 2D drawing above stays as the fallback ----------
+let r3d = null;
+cfg.gfx3d = store.get('gfx3d', true); $('sGfx').checked = cfg.gfx3d;
+async function load3d() {
+  if (r3d || !cfg.gfx3d) return;
+  try { r3d = await (await import('./render3d.js')).create3D(cv) } catch (e) { console.warn('3D off', e) }
+  if (!r3d) { cfg.gfx3d = false; $('sGfx').checked = false } else bgCache = null;
+}
+$('sGfx').onchange = e => { cfg.gfx3d = e.target.checked; store.set('gfx3d', cfg.gfx3d); r3d?.show(cfg.gfx3d); load3d() };
+load3d();
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; const time = now / 1000;
+  update(dt);
+  const shx = G.shake > 0 ? rnd(-1, 1) * G.shake * 30 : 0, shy = G.shake > 0 ? rnd(-1, 1) * G.shake * 30 : 0;
+  cx.save(); cx.translate(shx, shy);
+  if (r3d && cfg.gfx3d) {
+    // 3D picture underneath; the 2D canvas on top only keeps particles and kinds the 3D does not know
+    cx.clearRect(-60, -60, W + 120, H + 120);
+    r3d.render(G, time, { W, H, HY, FX, FY, LW, PZ, ZOFF, FAR, sx: shx, sy: shy });
+    G.obs.filter(o => !r3d.handles(o) && !(o.done && (o.t === 'coin' || o.t === 'tok'))).sort((a, b) => b.z - a.z).forEach(o => drawObs(o, time));
+  } else {
+    drawBackdrop(); drawSkyLife(time); drawGround();
+    const items = [...G.scen.map(s => ({ z: s.z, f: () => drawScen(s, time) })), ...G.obs.filter(o => !((o.t === 'coin' || o.t === 'tok') && o.done)).map(o => ({ z: o.z, f: () => drawObs(o, time) })), { z: .15, f: () => drawPlayer(time) }];
+    items.sort((a, b) => b.z - a.z).forEach(i => i.f());
+  }
+  drawFx();
+  cx.restore();
+  pose();
+  requestAnimationFrame(frame);
+}
+resize(); requestAnimationFrame(frame);
+
+// ---------- keyboard & touch ----------
+addEventListener('keydown', e => { if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { e.preventDefault(); G.state === 'pause' ? resumeGame() : pauseGame(); return } const m = { ArrowLeft: 'left', a: 'left', ArrowRight: 'right', d: 'right', ArrowUp: 'up', w: 'up', ' ': 'up', ArrowDown: 'down', s: 'down' }[e.key]; if (m) { e.preventDefault(); if (G.state === 'over') reset(); else act(m) } });
+let tx, ty;
+cv.addEventListener('pointerdown', e => { tx = e.clientX; ty = e.clientY });
+cv.addEventListener('pointerup', e => { const dx = e.clientX - tx, dy = e.clientY - ty; if (Math.max(Math.abs(dx), Math.abs(dy)) < 30) { if (G.state === 'over') reset(); return } act(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up')) });
+
+// ---------- camera ----------
+let video, landmarker, handLm, mpLib, mpFiles, lastVT = -1, base = null, calib = null, zone = 0, jumpArmed = true, handsT = 0, lostT = 0;
+const status = t => $('status').textContent = t;
+async function startCamera() {
+  if (video?.srcObject) video.srcObject.getTracks().forEach(t => t.stop());
+  video ||= Object.assign(document.createElement('video'), { playsInline: true, muted: true });
+  video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: cfg.facing, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+  await video.play();
+}
+async function loadModel() {
+  if (cfg.mode === 'hands' ? handLm : landmarker) return;
+  status(t('loading'));
+  mpLib ||= await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.mjs');
+  mpFiles ||= await mpLib.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm');
+  const make = async (Task, url, extra) => { const o = d => ({ baseOptions: { modelAssetPath: url, delegate: d }, runningMode: 'VIDEO', ...extra }); try { return await Task.createFromOptions(mpFiles, o('GPU')) } catch { return await Task.createFromOptions(mpFiles, o('CPU')) } };
+  if (cfg.mode === 'hands') handLm = await make(mpLib.HandLandmarker, 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task', { numHands: 1 });
+  else landmarker = await make(mpLib.PoseLandmarker, 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task', { numPoses: 1 });
+}
+function recalibrate() {
+  base = null; zone = 0; calib = { n: 0, x: 0, sy: 0, hy: 0, sw: 0, torso: 0, t0: performance.now() };
+  if (G.state === 'run') { if (cfg.mode === 'hands') G.state = 'hold' } else if (G.state !== 'hold') G.state = 'calib';
+  if (G.state !== 'run') { flash(t(cfg.mode === 'hands' ? 'showHand' : 'standMid'), 99e6); say(t(cfg.mode === 'hands' ? 'showHand' : 'standMid'), true) }
+}
+function setMode(m) { cfg.mode = m; store.set('mode', m); $('mBody').setAttribute('aria-checked', m === 'body'); $('mHands').setAttribute('aria-checked', m === 'hands'); $('howBody').hidden = m !== 'body'; $('howHands').hidden = m !== 'hands'; G.ch = null; $('pose').hidden = true; if (video && (landmarker || handLm)) loadModel().then(recalibrate) }
+$('mBody').onclick = () => { sfx.click(); setMode('body') }; $('mHands').onclick = () => { sfx.click(); setMode('hands') };
+$('bRecal').onclick = () => { if (landmarker || handLm) { $('start').hidden = true; recalibrate() } };
+$('bCam').onclick = async () => {
+  goFullscreen(); // phones: no address bar (needs this tap)
+  sfx.click();
+  try {
+    status(t('asking')); musicStart();
+    await startCamera();
+    await loadModel();
+    try { await navigator.wakeLock?.request('screen') } catch {}
+    G.ctrl = 'cam'; $('start').hidden = true; $('gear').style.display = $('pauseBtn').style.display = 'block'; camCv.classList.toggle('show', cfg.prev);
+    G.state = 'calib'; recalibrate();
+  } catch (e) {
+    status((e && e.name === 'NotAllowedError') ? t('blocked') : T[L].camFail(e?.message || e));
+  }
+};
+$('bKey').onclick = () => { goFullscreen(); sfx.click(); G.ctrl = 'keys'; $('start').hidden = true; $('gear').style.display = $('pauseBtn').style.display = 'block'; reset(); if (isTouch()) setTimeout(() => flash(t('swipeTip'), 3200), 900) };
+$('gear').onclick = () => { $('start').hidden = false; if (G.state === 'run') { G.state = 'pause'; pausedBy = 'menu' } };
+let pausedBy = '';
+function pauseGame(by = 'button') {
+  if (G.state !== 'run') return; G.state = 'pause'; pausedBy = by; musicStop();
+  $('pausedHint').innerHTML = t(by === 'lost' ? 'lostHint' : 'pausedHint'); $('pausePanel').hidden = false; say(t('paused') + '. ' + t(by === 'lost' ? 'lostHint' : 'pausedHint'), true);
+}
+function resumeGame() {
+  if (G.state !== 'pause') return; $('pausePanel').hidden = true; $('start').hidden = true; G.state = 'count'; pausedBy = '';
+  [3, 2, 1, 0].forEach((n, i) => setTimeout(() => { if (G.state !== 'count') return; flash(n ? String(n) : t('go'), 900); sfx.count(n); say(n ? String(n) : t('go'), true); if (!n) { G.state = 'run'; musicStart() } }, i * 800));
+}
+$('pauseBtn').onclick = () => G.state === 'pause' ? resumeGame() : pauseGame();
+$('bResume').onclick = resumeGame;
+$('bMenu').onclick = () => { $('pausePanel').hidden = true; $('start').hidden = false; pausedBy = 'menu' };
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame() });
+$('lPt').onclick = () => setLang('pt'); $('lEn').onclick = () => setLang('en');
+$('start').addEventListener('click', e => { if (e.target === $('start') && G.state === 'pause') resumeGame() });
+
+// ---------- whole body ----------
+const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, v: Math.min(a.visibility ?? 1, b.visibility ?? 1) });
+function pose() {
+  if (cfg.mode === 'hands') return handFrame();
+  if (!landmarker || !video || video.readyState < 2 || video.currentTime === lastVT) return;
+  lastVT = video.currentTime;
+  const lm = landmarker.detectForVideo(video, performance.now()).landmarks?.[0];
+  drawCam(lm);
+  if (!lm) { lostT++; if (lostT === 30 && G.state === 'calib') shout('noSee', 1500); if (lostT === 45 && G.state === 'run') pauseGame('lost'); return }
+  if (G.state === 'pause' && pausedBy === 'lost') resumeGame();
+  lostT = 0;
+  const sh = mid(lm[11], lm[12]), hp = mid(lm[23], lm[24]), sw = Math.abs(lm[11].x - lm[12].x), torso = Math.abs(hp.y - sh.y) || sw * 1.6;
+  const handsUp = lm[15].y < lm[0].y && lm[16].y < lm[0].y;
+  handsT = handsUp ? handsT + 1 : 0;
+  if (handsT === 12 && G.state === 'over') { reset(); return }
+  if (handsT === 12 && G.state === 'pause' && pausedBy !== 'menu') resumeGame();
+  const cp = curPose(); if (cp) { G.poseOk = checkBody(cp, lm, sh, sw, torso); G.poseAt = performance.now() }
+  if (calib) {
+    const still = calib.n === 0 || (Math.abs(sh.x - calib.x / calib.n) < sw * .25);
+    if (!still || sw < .04) { calib.n = 0; calib.x = calib.sy = calib.hy = calib.sw = calib.torso = 0; calib.t0 = performance.now(); return }
+    calib.n++; calib.x += sh.x; calib.sy += sh.y; calib.hy += hp.y; calib.sw += sw; calib.torso += torso;
+    const left = 3 - Math.floor((performance.now() - calib.t0) / 1000);
+    if (G.state === 'calib') { flash(left > 0 ? t('holdMid') + left : t('ready'), 99e6); if (left !== calib.said) { calib.said = left; say(left > 0 ? String(left) : t('ready'), true) } }
+    if (left <= 0 && calib.n > 10) {
+      const n = calib.n; base = { x: calib.x / n, sy: calib.sy / n, hy: calib.hy / n, sw: calib.sw / n, torso: calib.torso / n, hipOk: hp.v > .5 }; calib = null; zone = 0;
+      if (G.state === 'calib') reset();
+    }
+    return;
+  }
+  if (!base) return;
+  const s = cfg.sens;
+  let side = (base.x - sh.x) / base.sw; if (cfg.inv) side = -side;   // the player's right is the image's left
+  const enter = 1.1 / s, exit = .6 / s;
+  let nz = zone;
+  if (zone === 0) { if (side > enter) nz = 1; else if (side < -enter) nz = -1 }
+  else if (zone === 1) { if (side < exit) nz = side < -enter ? -1 : 0 }
+  else if (zone === -1) { if (side > -exit) nz = side > enter ? 1 : 0 }
+  while (nz !== zone) { const m = nz > zone ? 'right' : 'left'; zone += nz > zone ? 1 : -1; act(m) }
+  if (G.state === 'run') G.lane = zone;
+  const rise = base.hipOk && hp.v > .4 ? (base.hy - hp.y) / base.torso : (base.sy - sh.y) / base.torso;
+  if (jumpArmed && rise > .16 / s) { jumpArmed = false; act('up') }
+  if (rise < .07 / s) jumpArmed = true;
+  const drop = (sh.y - base.sy) / base.torso, ducking = drop > .3 / s;
+  if (ducking && !G.duckHold) act('down');
+  G.duckHold = ducking;
+  if (Math.abs(rise) < .05 && Math.abs(drop) < .1) { base.sy += (sh.y - base.sy) * .01; base.hy += (hp.y - base.hy) * .01; base.torso += (torso - base.torso) * .01 }
+}
+
+// ---------- one hand: finger swipes ----------
+const PALM = [0, 5, 9, 13, 17];
+function handFrame() {
+  if (!handLm || !video || video.readyState < 2 || video.currentTime === lastVT) return;
+  lastVT = video.currentTime;
+  const lm = handLm.detectForVideo(video, performance.now()).landmarks?.[0];
+  drawCam(null, lm);
+  if (!lm) {
+    lostT++;
+    if (lostT === 20 && G.state === 'run') { G.state = 'hold'; shout('showHandShort', 99e6) }
+    if (lostT === 20 && calib) { calib.n = 0; shout('showHand', 99e6) }
+    return;
+  }
+  lostT = 0;
+  const vw = video.videoWidth || 4, vh = video.videoHeight || 3;
+  const c = { x: PALM.reduce((a, i) => a + lm[i].x, 0) / 5 * vw, y: PALM.reduce((a, i) => a + lm[i].y, 0) / 5 * vh };
+  const size = Math.hypot((lm[0].x - lm[9].x) * vw, (lm[0].y - lm[9].y) * vh);
+  if (calib) {
+    if (calib.n && Math.hypot(c.x - calib.x / calib.n, c.y - calib.sy / calib.n) > size * .5) { calib.n = calib.x = calib.sy = calib.sw = calib.tx = calib.ty = 0; calib.t0 = performance.now() }
+    if (!calib.n) calib.t0 = performance.now();
+    calib.n++; calib.x += c.x; calib.sy += c.y; calib.sw += size; calib.tx = (calib.tx || 0) + lm[8].x * vw; calib.ty = (calib.ty || 0) + lm[8].y * vh;
+    const left = 2 - Math.floor((performance.now() - calib.t0) / 1000);
+    flash(left > 0 ? t('holdHand') + left : t('captured'), left > 0 ? 99e6 : 1000); if (left !== calib.said) { calib.said = left; say(left > 0 ? String(left) : t('captured'), true) }
+    if (left <= 0 && calib.n > 8) { base = { x: calib.x / calib.n, y: calib.sy / calib.n, size: calib.sw / calib.n, tx: calib.tx / calib.n, ty: calib.ty / calib.n }; calib = null; zone = 0; jumpArmed = false; sfx.win(); if (G.state === 'calib' || G.state === 'over') setTimeout(reset, 700) }
+    return;
+  }
+  if (!base) return;
+  if (G.state === 'hold') { G.state = 'run'; shout('go', 800) }
+  const cp = curPose();
+  if (cp) { G.poseOk = checkHand(cp, lm); G.poseAt = performance.now(); G.duckHold = false; return }   // during a pose break the hand only makes the gesture
+  // swipe: the index fingertip (or the whole hand) moves fast in one direction, like on a phone screen
+  const now = performance.now(), tip = { x: lm[8].x * vw, y: lm[8].y * vh, t: now };
+  trail.push(tip); while (trail.length && now - trail[0].t > 260) trail.shift();
+  if (now < swipe.until) return;
+  const u = size || base.size, need = .75 / cfg.sens;
+  let best = null;
+  for (const o of trail) {
+    let dx = (o.x - tip.x) / u, dy = (o.y - tip.y) / u;   // image is mirrored: moving to image-left is the player's right
+    if (cfg.inv) dx = -dx;
+    const ax = Math.abs(dx), ay = Math.abs(dy);
+    if (Math.max(ax, ay) < need) continue;
+    let dir = null;
+    if (ax > ay * 1.3) dir = dx > 0 ? 'right' : 'left'; else if (ay > ax * 1.3) dir = dy > 0 ? 'up' : 'down';
+    if (!dir) continue;
+    // it must end on the side it moved to: bringing the finger back to the middle is not a swipe
+    let ox = (base.tx - tip.x) / u, oy = (base.ty - tip.y) / u;
+    if (cfg.inv) ox = -ox;
+    const end = { right: ox, left: -ox, up: oy, down: -oy }[dir];
+    if (end > .3) { best = dir; break }
+  }
+  if (!best) return;
+  swipe.dir = best; swipe.at = now; swipe.until = now + 230; trail.length = 0;
+  act(best);
+}
+const trail = [], swipe = { dir: null, at: 0, until: 0 };
+
+// ---------- camera preview ----------
+const HBONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]];
+const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
+function drawCam(lm, hand) {
+  if (!cfg.prev) return;
+  if (video.videoWidth && Math.abs(camCv.height - Math.round(camCv.width * video.videoHeight / video.videoWidth)) > 1) camCv.height = Math.round(camCv.width * video.videoHeight / video.videoWidth); // phones standing up give tall pictures
+  const w = camCv.width, h = camCv.height;
+  camCx.save(); if (cfg.facing === 'user') { camCx.translate(w, 0); camCx.scale(-1, 1) }
+  camCx.drawImage(video, 0, 0, w, h);
+  const ok = G.poseOk && curPose() ? '#7ad05a' : '#ff5a36';
+  if (base && cfg.mode === 'body') { camCx.strokeStyle = '#ffd23f'; camCx.lineWidth = 2; camCx.setLineDash([6, 6]); for (const d of [-1.1, 1.1]) { const x = (base.x + d * base.sw / cfg.sens) * w; camCx.beginPath(); camCx.moveTo(x, 0); camCx.lineTo(x, h); camCx.stroke() } camCx.setLineDash([]) }
+  if (hand) { camCx.strokeStyle = ok; camCx.lineWidth = 3; camCx.beginPath(); for (const [a, b] of HBONES) { camCx.moveTo(hand[a].x * w, hand[a].y * h); camCx.lineTo(hand[b].x * w, hand[b].y * h) } camCx.stroke() }
+  if (base && cfg.mode === 'hands' && trail.length > 1 && video.videoWidth) { const sx = w / video.videoWidth, sy = h / video.videoHeight; camCx.strokeStyle = '#ffd23f'; camCx.lineWidth = 5; camCx.lineCap = 'round'; camCx.beginPath(); trail.forEach((o, i) => i ? camCx.lineTo(o.x * sx, o.y * sy) : camCx.moveTo(o.x * sx, o.y * sy)); camCx.stroke() }
+  if (calib && cfg.mode === 'hands') { camCx.strokeStyle = '#ffd23f'; camCx.lineWidth = 3; camCx.beginPath(); camCx.arc(w / 2, h / 2, h * .2, 0, TAU); camCx.stroke() }
+  if (lm) { camCx.strokeStyle = ok; camCx.lineWidth = 4; camCx.beginPath(); for (const [a, b] of BONES) { camCx.moveTo(lm[a].x * w, lm[a].y * h); camCx.lineTo(lm[b].x * w, lm[b].y * h) } camCx.stroke() }
+  camCx.restore();
+}
+setMode(cfg.mode);
+applyLang();
+hud();
+// ---------- always-visible narration and music buttons (red stripe = off) ----------
+function soundButtons() {
+  $('spkB').classList.toggle('off', !vcfg.speak); $('spkB').setAttribute('aria-pressed', !!vcfg.speak);
+  $('musB').classList.toggle('off', vol.musicOff); $('musB').setAttribute('aria-pressed', !vol.musicOff);
+  $('spkB').setAttribute('aria-label', t('speakBtn')); $('musB').setAttribute('aria-label', t('musicBtn'));
+}
+function setMusicOff(off) { vol.musicOff = off; gs.set('musicOff', off); if (musicG) musicG.gain.value = (vol.musicOff ? 0 : vol.music) * .55; soundButtons() }
+$('spkB').onclick = () => { vcfg.speak = !vcfg.speak; store.set('speak', vcfg.speak); $('sSpeak').checked = vcfg.speak; if (!vcfg.speak) try { speechSynthesis.cancel() } catch {} $('spkB').blur(); soundButtons() };
+$('musB').onclick = () => { setMusicOff(!vol.musicOff); $('musB').blur() };
+[$('sMusic')].forEach(el => el.addEventListener('input', () => { if (vol.musicOff && +el.value > 0) setMusicOff(false) }));
+$('sSpeak').addEventListener('change', soundButtons);
+var soundOk = true;
+soundButtons();
+}
+</script>
+</body>
+</html>

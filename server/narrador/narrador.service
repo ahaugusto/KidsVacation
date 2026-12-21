@@ -1,0 +1,56 @@
+[Unit]
+Description=Narrador - natural TTS voice for the games (Kokoro-82M)
+After=network.target
+
+[Service]
+User=narrador
+Group=narrador
+WorkingDirectory=/opt/narrador
+Environment=NARRADOR_CACHE=/var/cache/narrador
+Environment=OMP_NUM_THREADS=2
+# Optional Microsoft voices (official Azure AI Speech): AZURE_SPEECH_KEY=... and AZURE_SPEECH_REGION=brazilsouth
+EnvironmentFile=-/etc/narrador.env
+ExecStart=/opt/narrador/venv/bin/python /opt/narrador/narrador.py --host 127.0.0.1 --port 8765 --rate 30 --burst 20 --queue 8 --global-rate 120 --max-clients 64 --cache-mb 500
+Restart=on-failure
+RestartSec=3
+
+# Resource limits: the voice must never starve the web server or the SSH login.
+MemoryMax=900M
+MemoryHigh=800M
+CPUQuota=200%
+CPUWeight=50
+TasksMax=128
+LimitNOFILE=1024
+
+# Sandbox: no privileges, read-only system, only its cache is writable, local network only.
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/cache/narrador
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RemoveIPC=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
