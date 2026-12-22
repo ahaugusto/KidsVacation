@@ -1,4 +1,4 @@
-// 3D renderer for "Corre, Rael!" (Three.js, WebGL).
+// 3D renderer for "Corre!" (Three.js, WebGL).
 // It only DRAWS: the game rules, collisions and missions stay in index.html and keep working
 // in 2D too. Every frame the game passes its state G and its projection numbers; the 3D camera
 // reproduces exactly the 2D projection P(x, y, z), so particles and anything still drawn in 2D

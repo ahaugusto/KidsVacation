@@ -1,4 +1,4 @@
-// End-to-end check of the author's credits and contacts on the games page.
+// End-to-end check of the author's credits on the games page and of the player's name in the titles.
 // Run: npm run serve (other terminal) && node tests/e2e/hub.e2e.mjs   (BASE=http://host/ to test a deploy)
 import { chromium } from 'playwright';
 
@@ -25,5 +25,22 @@ for (const [device, width, height] of [['desktop', 1280, 800], ['phone', 360, 74
   check(await author.locator('h2').textContent() === 'Created by' && await author.locator('nav').getAttribute('aria-label') === 'Contact the creator', device + ': credits in English');
   check(errors.length === 0, device + ': no page errors ' + errors.join('; '));
   await page.close();
+}
+
+// The runner's title uses the name typed on this device, never a fixed one
+const run = await browser.newPage();
+await run.goto(BASE + 'corrida/?lang=pt', { waitUntil: 'domcontentloaded' });
+await run.waitForFunction(() => document.querySelector('h1[data-i=title]').textContent === 'Corre!');
+check(await run.title() === 'Corre!', 'runner: no name until one is typed');
+for (const [name, lang, title] of [['Bia', 'pt', 'Corre, Bia!'], ['Bia', 'en', 'Run, Bia!'], ['<img src=x>', 'pt', 'Corre, img src=x!']]) {
+  await run.evaluate(n => localStorage.setItem('jogos.player', JSON.stringify(n)), name);
+  await run.goto(BASE + 'corrida/?lang=' + lang, { waitUntil: 'domcontentloaded' });
+  await run.waitForFunction(() => document.querySelector('h1[data-i=title]').textContent.includes(','));
+  check(await run.locator('h1[data-i=title]').textContent() === title && await run.locator('h1[data-i=title] img').count() === 0, 'runner: title is ' + title);
+}
+for (const game of ['letras', 'chuva']) {
+  await run.goto(BASE + game + '/?lang=pt', { waitUntil: 'domcontentloaded' });
+  await run.waitForFunction(() => document.getElementById('sWords')?.placeholder);
+  check(!/\brael\b/i.test(await run.content()), game + ': no fixed name in the page');
 }
 await browser.close();
