@@ -108,7 +108,7 @@ a.who small{font-size:15px;color:#4a6b3a;font-weight:800}
       <label><span data-i="camera"></span> <select id="sFacing"><option value="user" data-i="front"></option><option value="environment" data-i="rear"></option></select></label>
       <label><span data-i="grip"></span> <select id="sGrip"><option value="fist" data-i="gripFist"></option><option value="dwell" data-i="gripDwell"></option></select></label>
       <label><span data-i="reach"></span> <input id="sSens" type="range" min="0.6" max="1.6" step="0.1" value="1"></label>
-      <label><input id="sHint" type="checkbox" checked> <span data-i="hint"></span></label>
+      <label><input id="sHint" type="checkbox"> <span data-i="hint"></span></label>
       <label><input id="sSpeak" type="checkbox" checked> <span data-i="speak"></span></label>
       <label><input id="sInv" type="checkbox"> <span data-i="inv"></span></label>
       <label><input id="sPrev" type="checkbox" checked> <span data-i="prev"></span></label>
@@ -158,7 +158,7 @@ const TX = {
     cam: 'Ligar a câmera', mouse: 'Jogar com o dedo ou o mouse', settings: 'Ajustes',
     voice: 'Voz', test: 'Ouvir', auto: 'Automática (a mais natural)', rate: 'Velocidade da fala', music: 'Música', sfx: 'Efeitos',
     camera: 'Câmera', front: 'Frontal (selfie)', rear: 'Traseira', grip: 'Para pegar o bloco', gripFist: 'Fechar a mão', gripDwell: 'Deixar a mão parada em cima',
-    reach: 'Alcance do braço', hint: 'Mostrar as letras clarinhas nas casinhas', speak: 'Falar a palavra e as letras', inv: 'Inverter esquerda e direita', prev: 'Mostrar a câmera no canto',
+    reach: 'Alcance do braço', hint: 'Mostrar as letras clarinhas nas casinhas (mais fácil)', speak: 'Falar a palavra e as letras', inv: 'Inverter esquerda e direita', prev: 'Mostrar a câmera no canto',
     words: 'Minhas palavras (separe por vírgula; use com o nível "Minhas palavras")', wordsPh: 'SOL, MAMÃE, PAPAI, ESCOLA',
     back: '← Voltar para os jogos', home: 'Voltar ao menu dos jogos', speakBtn: 'Ligar ou desligar a narração', musicBtn: 'Ligar ou desligar a música', paused: 'Pausado', resume: 'Continuar', pause: 'Pausar',
     go: 'VAI!', again: 'DE NOVO', tapGo: 'Toque no bloco VAI!', fistGo: 'Feche a mão em cima\ndo bloco VAI!', grabGo: 'Pegue o bloco VAI!\npara começar',
@@ -184,7 +184,7 @@ const TX = {
     cam: 'Turn on the camera', mouse: 'Play with finger or mouse', settings: 'Settings',
     voice: 'Voice', test: 'Listen', auto: 'Automatic (most natural)', rate: 'Speech speed', music: 'Music', sfx: 'Sound effects',
     camera: 'Camera', front: 'Front (selfie)', rear: 'Back', grip: 'To grab a block', gripFist: 'Close your hand', gripDwell: 'Hold your hand still over it',
-    reach: 'Arm reach', hint: 'Show faint letters in the boxes', speak: 'Say the word and the letters', inv: 'Swap left and right', prev: 'Show the camera in the corner',
+    reach: 'Arm reach', hint: 'Show faint letters in the boxes (easier)', speak: 'Say the word and the letters', inv: 'Swap left and right', prev: 'Show the camera in the corner',
     words: 'My words (comma separated; use with the "My words" level)', wordsPh: 'SUN, MOM, DAD, SCHOOL',
     back: '← Back to the games', home: 'Back to the games menu', speakBtn: 'Turn the narration on or off', musicBtn: 'Turn the music on or off', paused: 'Paused', resume: 'Resume', pause: 'Pause',
     go: 'GO!', again: 'AGAIN', tapGo: 'Tap the GO block!', fistGo: 'Close your hand\non the GO block!', grabGo: 'Grab the GO block\nto start',
@@ -242,13 +242,13 @@ const split = s => { const m = s.match(/^([A-ZÀ-Ý]+)(.*)$/u); return { w: m ? 
 function customWords() { return ($('sWords').value || '').split(/[,;\n]+/).map(s => s.trim().toLocaleUpperCase('pt-BR').replace(/[^A-ZÀ-Ý]/gu, '')).filter(s => s.length > 1 && s.length <= 10).map(w => ({ w, pic: '' })) }
 
 // ---------- settings ----------
-const cfg = { facing: store.get('facing', 'user'), sens: store.get('sens', 1), inv: store.get('inv', false), prev: store.get('prev', true), mode: store.get('mode', 'body'), hint: store.get('hint', true), speak: store.get('speak', true), level: store.get('level', 0), grip: store.get('grip', 'fist'), words: store.get('words', '') };
+const cfg = { facing: store.get('facing', 'user'), sens: store.get('sens', 1), inv: store.get('inv', false), prev: store.get('prev', true), mode: store.get('mode', 'body'), hint: store.get('hint2', false), speak: store.get('speak', true), level: store.get('level', 0), grip: store.get('grip', 'fist'), words: store.get('words', '') };
 $('sFacing').value = cfg.facing; $('sSens').value = cfg.sens; $('sInv').checked = cfg.inv; $('sPrev').checked = cfg.prev; $('sHint').checked = cfg.hint; $('sSpeak').checked = cfg.speak; $('sLevel').value = cfg.level; $('sWords').value = cfg.words; $('sGrip').value = cfg.grip;
 $('sGrip').onchange = e => { cfg.grip = e.target.value; store.set('grip', cfg.grip); setMode(cfg.mode); if (video) startCamera() };
 $('sFacing').onchange = e => { cfg.facing = e.target.value; store.set('facing', cfg.facing); if (video) startCamera() };
 $('sSens').oninput = e => { cfg.sens = +e.target.value; store.set('sens', cfg.sens) };
 $('sInv').onchange = e => { cfg.inv = e.target.checked; store.set('inv', cfg.inv) };
-$('sHint').onchange = e => { cfg.hint = e.target.checked; store.set('hint', cfg.hint) };
+$('sHint').onchange = e => { cfg.hint = e.target.checked; store.set('hint2', cfg.hint) };
 $('sSpeak').onchange = e => { cfg.speak = e.target.checked; store.set('speak', cfg.speak) };
 $('sLevel').onchange = e => { cfg.level = +e.target.value; store.set('level', cfg.level); if (cfg.level === 3 && !customWords().length) { $('start').querySelector('details').open = true; $('sWords').focus() } };
 $('sWords').oninput = e => { cfg.words = e.target.value; store.set('words', cfg.words) };
