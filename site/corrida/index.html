@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Corre, Rael!</title>
+<title>Corre!</title>
 <meta name="claude:search" content="Jogo de corrida pré-histórico de três pistas controlado pela câmera, com dinossauros, vulcões e um menino das cavernas. A criança pula, abaixa e anda para os lados (ou usa uma mão só) e, nas pausas, imita poses enquanto a pista continua. Parecido com corridas infinitas de celular. Tem música, efeitos, narração falada, pausa e versão em inglês.">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -85,7 +85,7 @@ summary{cursor:pointer;font-weight:800}
 
 <div class="panel" id="start">
   <div class="card">
-    <div class="top"><h1 data-i="title">Corre, Rael!</h1><div class="row lang" role="radiogroup" aria-label="Idioma / Language" style="margin:0"><button id="lPt" class="mode" type="button" role="radio">PT</button><button id="lEn" class="mode" type="button" role="radio">EN</button></div></div>
+    <div class="top"><h1 data-i="title">Corre!</h1><div class="row lang" role="radiogroup" aria-label="Idioma / Language" style="margin:0"><button id="lPt" class="mode" type="button" role="radio">PT</button><button id="lEn" class="mode" type="button" role="radio">EN</button></div></div>
     <p class="sub" data-i="sub"></p>
     <p data-i="intro"></p>
     <div class="row" role="radiogroup">
@@ -143,7 +143,7 @@ $('sPrev').onchange = e => { cfg.prev = e.target.checked; store.set('prev', cfg.
 // ---------- language (shared with the other games: jogos.*) ----------
 const gs = { get(k, d) { try { const v = localStorage.getItem('jogos.' + k); return v == null ? d : JSON.parse(v) } catch { return d } }, set(k, v) { try { localStorage.setItem('jogos.' + k, JSON.stringify(v)) } catch {} } };
 const T = {
-  pt: { title: 'Corre, Rael!', sub: 'Uma corrida na terra dos dinossauros', intro: 'Pule os troncos, abaixe para o pterossauro passar e desvie das pedras e do tricerátops. Cumpra as <b>missões</b>: pegue na pista o número que responde a conta, ou as letras da palavra na ordem. De vez em quando vem a <b>pausa das poses</b>: a pista continua andando e você imita a pose que aparecer.',
+  pt: { title: 'Corre, {name}!', sub: 'Uma corrida na terra dos dinossauros', intro: 'Pule os troncos, abaixe para o pterossauro passar e desvie das pedras e do tricerátops. Cumpra as <b>missões</b>: pegue na pista o número que responde a conta, ou as letras da palavra na ordem. De vez em quando vem a <b>pausa das poses</b>: a pista continua andando e você imita a pose que aparecer.',
     mBody: 'Corpo inteiro', mHands: 'Uma mão só',
     b1: 'Apoie o celular parado, virado para a criança, a uns 2 a 3 metros. O corpo inteiro tem que aparecer.', b2: 'Fique parado no meio até a contagem terminar.', b3: '<b>Pular</b> pula, <b>abaixar</b> desliza, <b>um passo para o lado</b> troca de pista. <b>Mãos para cima</b> começa de novo. Saiu da câmera, o jogo pausa.',
     h1: 'Apoie o celular parado, de frente para a mão, a uns 40 a 80 cm.', h2: 'Mostre a mão aberta no meio e segure parada até ela ser capturada.', h3: 'Depois é só <b>deslizar o dedo no ar</b>, como na tela do celular: <b>para o lado</b> troca de pista, <b>para cima</b> pula, <b>para baixo</b> desliza. Nas pausas, faça o gesto com os dedos. Se a mão sumir, o jogo espera.',
@@ -152,8 +152,8 @@ const T = {
     paused: 'Pausado', pausedHint: 'Respire, beba água e continue quando quiser.', lostHint: 'Volte para a frente da câmera para continuar.', resume: 'Continuar', menu: 'Menu', pauseLbl: 'Pausar', gearLbl: 'Ajustes', auto: 'Automática',
     go: 'Vai!', jump: 'Pule!', duck: 'Abaixe!', lane: 'Troque de pista!', poseBreak: 'Pausa das poses!', great: 'Muito bem!', almost: 'Quase! Próxima', over: 'Fim!', record: 'Novo recorde!', best: 'Recorde', again: 'de novo', handUp: 'Mão para cima', handsUp: 'Mãos para cima', tapUp: 'Toque ou aperte ↑',
     showHand: 'Mostre a mão aberta no meio', standMid: 'Fique parado no meio', holdMid: 'Parado no meio... ', ready: 'Pronto!', noSee: 'Não estou te vendo', showHandShort: 'Mostre a mão', holdHand: 'Segure a mão parada... ', captured: 'Mão capturada!', poseHead: (i, n) => `Pausa das poses ${i} de ${n}: faça e segure`, doPose: 'Faça: ',
-    loading: 'Baixando o detector de movimentos (cerca de 8 MB)...', asking: 'Pedindo permissão para usar a câmera...', blocked: 'A câmera foi bloqueada. Libere a câmera para este site nas permissões do navegador e tente de novo.', camFail: e => 'Não consegui ligar a câmera: ' + e + '. A página precisa estar aberta em um endereço https ou direto do arquivo no computador.', voiceTest: 'Oi, Rael! Vamos correr com os dinossauros?' },
-  en: { title: 'Run, Rael!', sub: 'A race through dinosaur land', intro: 'Jump over the logs, duck under the pterosaur and dodge the rocks and the triceratops. Complete the <b>missions</b>: grab the number that answers the sum, or the letters of the word in order. Every so often comes the <b>pose break</b>: the track keeps moving and you copy the pose on screen.',
+    loading: 'Baixando o detector de movimentos (cerca de 8 MB)...', asking: 'Pedindo permissão para usar a câmera...', blocked: 'A câmera foi bloqueada. Libere a câmera para este site nas permissões do navegador e tente de novo.', camFail: e => 'Não consegui ligar a câmera: ' + e + '. A página precisa estar aberta em um endereço https ou direto do arquivo no computador.', voiceTest: 'Oi, {name}! Vamos correr com os dinossauros?' },
+  en: { title: 'Run, {name}!', sub: 'A race through dinosaur land', intro: 'Jump over the logs, duck under the pterosaur and dodge the rocks and the triceratops. Complete the <b>missions</b>: grab the number that answers the sum, or the letters of the word in order. Every so often comes the <b>pose break</b>: the track keeps moving and you copy the pose on screen.',
     mBody: 'Whole body', mHands: 'One hand',
     b1: 'Set the phone down, facing the child, about 2 to 3 metres away. The whole body must be visible.', b2: 'Stand still in the middle until the countdown ends.', b3: '<b>Jump</b> to jump, <b>crouch</b> to slide, <b>step to the side</b> to switch lanes. <b>Hands up</b> starts again. Leave the camera and the game pauses.',
     h1: 'Set the phone down facing the hand, about 40 to 80 cm away.', h2: 'Show your open hand in the middle and hold it still until it is captured.', h3: 'Then just <b>swipe your finger in the air</b>, like on a phone screen: <b>sideways</b> switches lanes, <b>up</b> jumps, <b>down</b> slides. In the breaks, make the finger gesture. If the hand disappears, the game waits.',
@@ -162,10 +162,13 @@ const T = {
     paused: 'Paused', pausedHint: 'Take a breath, drink some water and carry on when ready.', lostHint: 'Come back in front of the camera to continue.', resume: 'Resume', menu: 'Menu', pauseLbl: 'Pause', gearLbl: 'Settings', auto: 'Automatic',
     go: 'Go!', jump: 'Jump!', duck: 'Duck!', lane: 'Switch lanes!', poseBreak: 'Pose break!', great: 'Great job!', almost: 'Almost! Next one', over: 'Game over!', record: 'New record!', best: 'Best', again: 'play again', handUp: 'Hand up', handsUp: 'Hands up', tapUp: 'Tap or press ↑',
     showHand: 'Show your open hand in the middle', standMid: 'Stand still in the middle', holdMid: 'Hold still... ', ready: 'Ready!', noSee: "I can't see you", showHandShort: 'Show your hand', holdHand: 'Hold your hand still... ', captured: 'Hand captured!', poseHead: (i, n) => `Pose break ${i} of ${n}: do it and hold`, doPose: 'Do this: ',
-    loading: 'Downloading the motion detector (about 8 MB)...', asking: 'Asking permission to use the camera...', blocked: 'The camera was blocked. Allow the camera for this site in the browser permissions and try again.', camFail: e => "Couldn't turn on the camera: " + e + '. The page must be opened from an https address or straight from the file on the computer.', voiceTest: "Hi, Rael! Let's run with the dinosaurs!" }
+    loading: 'Downloading the motion detector (about 8 MB)...', asking: 'Asking permission to use the camera...', blocked: 'The camera was blocked. Allow the camera for this site in the browser permissions and try again.', camFail: e => "Couldn't turn on the camera: " + e + '. The page must be opened from an https address or straight from the file on the computer.', voiceTest: "Hi, {name}! Let's run with the dinosaurs!" }
 };
 let L = (() => { const q = new URLSearchParams(location.search).get('lang'); if (q === 'pt' || q === 'en') { gs.set('lang', q); return q } return gs.get('lang', 'pt') === 'en' ? 'en' : 'pt' })();
-const t = k => T[L][k];
+// the player's name is typed on personagem/ and stays on this device; titles go in as HTML, so markup characters are dropped
+const playerName = () => String(gs.get('player', '') || '').replace(/[<>&"]/g, '').trim();
+const withName = s => { const n = playerName(); return n ? s.replaceAll('{name}', () => n) : s.replace(/,?\s*\{name\}/g, '') };
+const t = k => { const v = T[L][k]; return typeof v === 'string' ? withName(v) : v };
 function applyLang() {
   document.documentElement.lang = L === 'en' ? 'en' : 'pt-BR'; document.title = t('title');
   document.querySelectorAll('[data-i]').forEach(el => el.innerHTML = t(el.dataset.i));

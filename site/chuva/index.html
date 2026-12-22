@@ -152,14 +152,14 @@ const TX = {
     voice: 'Voz', test: 'Ouvir', auto: 'Automática (a mais natural)', rate: 'Velocidade da fala', music: 'Música', sfx: 'Efeitos', speed: 'Velocidade da queda', sp0: 'Bem devagar', sp1: 'Devagar', sp2: 'Normal', sp3: 'Rápida', sp4: 'Muito rápida', count: 'Palavras ao mesmo tempo', restart: 'Recomeçar', restartNote: 'O nível novo começa quando você continuar.',
     camera: 'Câmera', front: 'Frontal (selfie)', rear: 'Traseira', step: 'Tamanho do passo para o lado',
     speak: 'Narrador fala as palavras', sayLetters: 'Falar cada letra que cai', inv: 'Inverter esquerda e direita', prev: 'Mostrar a câmera no canto',
-    words: 'Minhas palavras (separe por vírgula, até 10 letras; use com o nível "Minhas palavras")', wordsPh: 'RAEL, MAMÃE, PAPAI, ESCOLA',
+    words: 'Minhas palavras (separe por vírgula, até 10 letras; use com o nível "Minhas palavras")', wordsPh: 'SOL, MAMÃE, PAPAI, ESCOLA',
     back: '← Voltar para os jogos', home: 'Voltar ao menu dos jogos', speakBtn: 'Ligar ou desligar a narração', musicBtn: 'Ligar ou desligar a música', paused: 'Pausado', resume: 'Continuar', pause: 'Pausar', drop: 'Descer',
     go: 'VAI!', again: 'DE NOVO', tapGo: 'Toque em VAI!', holdGo: 'Levante a mão e segure\na bolinha em cima do VAI!',
     spell: 'Forme as palavras:', next: 'Próxima', best: 'Recorde',
-    sayTarget: w => 'Forme a palavra ' + w, sayTargets: ws => 'Forme as palavras ' + ws.slice(0, -1).join(', ') + ' e ' + ws[ws.length - 1], praise: ['Muito bem!', 'Isso aí!', 'Arrasou!', 'Boa, Rael!', 'Que legal!'], extra: 'Palavra extra!', combo: 'Combo!',
+    sayTarget: w => 'Forme a palavra ' + w, sayTargets: ws => 'Forme as palavras ' + ws.slice(0, -1).join(', ') + ' e ' + ws[ws.length - 1], praise: ['Muito bem!', 'Isso aí!', 'Arrasou!', 'Boa, continue assim!', 'Que legal!'], extra: 'Palavra extra!', combo: 'Combo!',
     glowTap: 'A palavra brilhou!\nToque nela!', glowHold: 'A palavra brilhou!\nSegure a mão em cima dela!', glowKey: 'A palavra brilhou!\nAperte Enter!',
     full: 'Encheu!', over: (n, s, b) => `Fim de jogo!\n${n} ${n === 1 ? 'palavra' : 'palavras'}, ${s} pontos\nRecorde: ${b}`,
-    cantSee: 'Cadê você?\nFique de frente para a câmera', showHand: 'Mostre a mão para a câmera', testPhrase: 'Oi, Rael! Vamos formar palavras? Gato, bola, estrela!',
+    cantSee: 'Cadê você?\nFique de frente para a câmera', showHand: 'Mostre a mão para a câmera', testPhrase: 'Oi! Vamos formar palavras? Gato, bola, estrela!',
     loading: 'Baixando o detector de movimentos (cerca de 8 MB)...', asking: 'Pedindo permissão para usar a câmera...',
     blocked: 'A câmera foi bloqueada. Libere a câmera para este site nas permissões do navegador e tente de novo.',
     camErr: m => 'Não consegui ligar a câmera: ' + m + '. A página precisa estar aberta em um endereço https.',
@@ -180,14 +180,14 @@ const TX = {
     voice: 'Voice', test: 'Listen', auto: 'Automatic (most natural)', rate: 'Speech speed', music: 'Music', sfx: 'Sound effects', speed: 'Falling speed', sp0: 'Very slow', sp1: 'Slow', sp2: 'Normal', sp3: 'Fast', sp4: 'Very fast', count: 'Words at the same time', restart: 'Start over', restartNote: 'The new level starts when you resume.',
     camera: 'Camera', front: 'Front (selfie)', rear: 'Back', step: 'Size of a side step',
     speak: 'Narrator says the words', sayLetters: 'Say each falling letter', inv: 'Swap left and right', prev: 'Show the camera in the corner',
-    words: 'My words (comma separated, up to 10 letters; use with the "My words" level)', wordsPh: 'RAEL, MOM, DAD, SCHOOL',
+    words: 'My words (comma separated, up to 10 letters; use with the "My words" level)', wordsPh: 'SUN, MOM, DAD, SCHOOL',
     back: '← Back to the games', home: 'Back to the games menu', speakBtn: 'Turn the narration on or off', musicBtn: 'Turn the music on or off', paused: 'Paused', resume: 'Resume', pause: 'Pause', drop: 'Drop',
     go: 'GO!', again: 'AGAIN', tapGo: 'Tap GO!', holdGo: 'Raise your hand and hold\nthe ball on GO!',
     spell: 'Spell these words:', next: 'Next', best: 'Best',
-    sayTarget: w => 'Spell ' + w, sayTargets: ws => 'Spell ' + ws.slice(0, -1).join(', ') + ' and ' + ws[ws.length - 1], praise: ['Great job!', 'Awesome!', 'You did it!', 'Way to go, Rael!', 'Super!'], extra: 'Bonus word!', combo: 'Combo!',
+    sayTarget: w => 'Spell ' + w, sayTargets: ws => 'Spell ' + ws.slice(0, -1).join(', ') + ' and ' + ws[ws.length - 1], praise: ['Great job!', 'Awesome!', 'You did it!', 'Way to go!', 'Super!'], extra: 'Bonus word!', combo: 'Combo!',
     glowTap: 'A word is glowing!\nTap it!', glowHold: 'A word is glowing!\nHold your hand on it!', glowKey: 'A word is glowing!\nPress Enter!',
     full: 'Too full!', over: (n, s, b) => `Game over!\n${n} ${n === 1 ? 'word' : 'words'}, ${s} points\nBest: ${b}`,
-    cantSee: "Where are you?\nStand facing the camera", showHand: 'Show your hand to the camera', testPhrase: "Hi Rael! Let's make some words. Cat, ball, star!",
+    cantSee: "Where are you?\nStand facing the camera", showHand: 'Show your hand to the camera', testPhrase: "Hi! Let's make some words. Cat, ball, star!",
     loading: 'Downloading the motion detector (about 8 MB)...', asking: 'Asking permission to use the camera...',
     blocked: 'The camera was blocked. Allow the camera for this site in the browser permissions and try again.',
     camErr: m => "Couldn't turn on the camera: " + m + '. The page must be opened from an https address.',
@@ -226,12 +226,12 @@ if (window.speechSynthesis) speechSynthesis.onvoiceschanged = fillVoices;
 // targets: the word in the picture that the letters are fed for. Written with accents; the blocks use the plain letters.
 const TARGETS = {
   pt: [
-    ['SOL☀️', 'LUA🌙', 'OVO🥚', 'UVA🍇', 'MEL🍯', 'REI🤴', 'MAR🌊', 'PÃO🍞', 'GATO🐱', 'PATO🦆', 'SAPO🐸', 'BOLA⚽', 'CASA🏠', 'VACA🐮', 'LOBO🐺', 'FOCA🦭', 'DADO🎲', 'PIPA🪁', 'BOTA🥾', 'FADA🧚', 'NAVE🚀', 'RATO🐭', 'BOLO🎂', 'URSO🐻', 'LEÃO🦁', 'RAEL🧒'],
+    ['SOL☀️', 'LUA🌙', 'OVO🥚', 'UVA🍇', 'MEL🍯', 'REI🤴', 'MAR🌊', 'PÃO🍞', 'GATO🐱', 'PATO🦆', 'SAPO🐸', 'BOLA⚽', 'CASA🏠', 'VACA🐮', 'LOBO🐺', 'FOCA🦭', 'DADO🎲', 'PIPA🪁', 'BOTA🥾', 'FADA🧚', 'NAVE🚀', 'RATO🐭', 'BOLO🎂', 'URSO🐻', 'LEÃO🦁'],
     ['PEIXE🐟', 'PORCO🐷', 'CARRO🚗', 'PIZZA🍕', 'LIVRO📖', 'TIGRE🐯', 'ZEBRA🦓', 'BARCO⛵', 'TREM🚂', 'FLOR🌸', 'PERA🍐', 'MILHO🌽', 'CHAVE🔑', 'DENTE🦷', 'FOGO🔥', 'NUVEM☁️', 'BANANA🍌', 'CAVALO🐴', 'COELHO🐰', 'MACACO🐵', 'CORUJA🦉', 'PANDA🐼', 'COBRA🐍', 'ROBÔ🤖'],
     ['ESTRELA⭐', 'CACHORRO🐶', 'GIRAFA🦒', 'ELEFANTE🐘', 'FOGUETE🚀', 'MORANGO🍓', 'ABACAXI🍍', 'CAMELO🐫', 'PINGUIM🐧', 'TOMATE🍅', 'CENOURA🥕', 'SAPATO👟', 'TUBARÃO🦈', 'PALHAÇO🤡', 'POLVO🐙', 'DRAGÃO🐉', 'BALEIA🐳', 'TARTARUGA🐢', 'BORBOLETA🦋', 'DINOSSAURO🦕']
   ],
   en: [
-    ['CAT🐱', 'DOG🐶', 'SUN☀️', 'BUS🚌', 'PIG🐷', 'COW🐮', 'HAT🎩', 'BEE🐝', 'FOX🦊', 'OWL🦉', 'EGG🥚', 'CAR🚗', 'KEY🔑', 'ANT🐜', 'BALL⚽', 'FISH🐟', 'DUCK🦆', 'FROG🐸', 'CAKE🎂', 'BOOK📖', 'STAR⭐', 'MOON🌙', 'TREE🌳', 'BIRD🐦', 'BEAR🐻', 'LION🦁', 'RAEL🧒'],
+    ['CAT🐱', 'DOG🐶', 'SUN☀️', 'BUS🚌', 'PIG🐷', 'COW🐮', 'HAT🎩', 'BEE🐝', 'FOX🦊', 'OWL🦉', 'EGG🥚', 'CAR🚗', 'KEY🔑', 'ANT🐜', 'BALL⚽', 'FISH🐟', 'DUCK🦆', 'FROG🐸', 'CAKE🎂', 'BOOK📖', 'STAR⭐', 'MOON🌙', 'TREE🌳', 'BIRD🐦', 'BEAR🐻', 'LION🦁'],
     ['APPLE🍎', 'HORSE🐴', 'TIGER🐯', 'ZEBRA🦓', 'PANDA🐼', 'MOUSE🐭', 'SHEEP🐑', 'TRAIN🚂', 'PIZZA🍕', 'HOUSE🏠', 'CLOUD☁️', 'GRAPE🍇', 'SNAKE🐍', 'WHALE🐳', 'TRUCK🚚', 'BANANA🍌', 'MONKEY🐵', 'RABBIT🐰', 'ROCKET🚀', 'TURTLE🐢', 'CHEESE🧀', 'FLOWER🌸', 'ROBOT🤖'],
     ['ELEPHANT🐘', 'GIRAFFE🦒', 'PENGUIN🐧', 'DOLPHIN🐬', 'DRAGON🐉', 'OCTOPUS🐙', 'TOMATO🍅', 'CARROT🥕', 'RAINBOW🌈', 'PUMPKIN🎃', 'CHICKEN🐔', 'BICYCLE🚲', 'UMBRELLA☂️', 'DINOSAUR🦕', 'BUTTERFLY🦋']
   ]
