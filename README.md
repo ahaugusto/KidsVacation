@@ -84,6 +84,11 @@ No accounts, analytics, ads or uploads. Camera frames are processed locally. The
 
 See [docs/SECURITY.md](docs/SECURITY.md): the audit, the guardrails and how to check them before publishing.
 
+## Author
+
+Created by **Augusto Alves Brasil**, Senior Product Designer and Product Manager.
+[Portfolio](https://augustobrasil.com/) · [LinkedIn](https://linkedin.com/in/augustoalvesbrasil) · [Play the games](https://kidsvacation.augustobrasil.com/)
+
 ## License
 
 [MIT](LICENSE). Exception: the country data in `site/mundo/data/world.js` is derived from

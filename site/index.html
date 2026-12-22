@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KidsVacation</title>
+<meta name="description" content="Jogos educativos para crianças jogarem com o corpo, na frente da câmera. Criado por Augusto Alves Brasil.">
+<meta name="author" content="Augusto Alves Brasil">
+<link rel="author" href="https://augustobrasil.com/">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;min-width:0}
@@ -36,7 +39,19 @@ a.game:focus-visible{outline:5px solid #ffd23f;outline-offset:4px}
 .me b{font-size:clamp(24px,3.4vw,34px)}
 .me small{font-size:17px;font-weight:800;color:#e8552a}
 .me:focus-visible,.lang button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
-footer{text-align:center;margin-top:32px;color:#d8f1c8aa;font-size:15px}
+.tip{text-align:center;margin:32px 0 0;color:#d8f1c8;font-size:16px}
+.author{max-width:1100px;margin:clamp(28px,5vw,48px) auto 0;padding:clamp(20px,3vw,32px);border-radius:28px;background:#0d2114;display:flex;flex-wrap:wrap;align-items:center;gap:20px clamp(24px,5vw,56px)}
+.author>div{flex:1 1 320px}
+.author h2{margin:0;font-size:18px;line-height:1.2;color:#ffd23f}
+.author b{display:block;font-size:clamp(26px,3.6vw,38px);line-height:1.1;margin-top:2px}
+.author p{margin:6px 0 0;color:#d8f1c8;max-width:56ch}
+.author .role{color:#fff}
+.author nav{flex:0 1 380px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.author nav a{display:flex;align-items:center;justify-content:center;min-height:48px;padding:8px 14px;border-radius:14px;background:#ffffff1f;color:#fff;font-weight:800;text-align:center;text-decoration:none}
+.author nav a:hover{background:#ffffff38}
+.author nav .main{grid-column:1/-1;background:#fff7ea;color:#2a1a12;font-size:20px}
+.author nav .main:hover{background:#fff}
+.author nav a:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){a.game{transition:none}}
 </style>
 </head>
@@ -174,12 +189,27 @@ footer{text-align:center;margin-top:32px;color:#d8f1c8aa;font-size:15px}
     <div class="txt"><b data-i="glab">Laboratório de Descobertas</b><span data-i="glabd">Pegue a lupa e investigue o corpo humano, bichos escondidos, planetas, florestas, a química do bolo e as forças.</span><i class="go" data-i="play">Jogar</i></div>
   </a>
 </div>
-<footer data-i="tip">Dica: apoie o celular parado e afaste-se até a câmera ver você.</footer>
+<p class="tip" data-i="tip">Dica: apoie o celular parado e afaste-se até a câmera ver você.</p>
+<footer class="author">
+  <div>
+    <h2 data-i="by">Quem criou</h2>
+    <b>Augusto Alves Brasil</b>
+    <p class="role" data-i="byRole">Product Designer Sênior e Product Manager</p>
+    <p data-i="byText">O KidsVacation é um projeto autoral que junta design, educação e tecnologia para trocar tela parada por movimento.</p>
+  </div>
+  <nav aria-label="Contatos de quem criou" data-label="byNav">
+    <a class="main" href="https://augustobrasil.com/" target="_blank" rel="noopener author" data-i="byPortfolio">Conhecer meu portfólio</a>
+    <a href="https://linkedin.com/in/augustoalvesbrasil" target="_blank" rel="noopener me">LinkedIn</a>
+    <a href="https://wa.me/5561992684947" target="_blank" rel="noopener">WhatsApp</a>
+    <a href="mailto:augusto.alves.brasil@gmail.com" data-i="byMail">E-mail</a>
+    <a href="https://github.com/ahaugusto/KidsVacation" target="_blank" rel="noopener" data-i="byCode">Código do projeto</a>
+  </nav>
+</footer>
 <script>
 {
   const TX = {
-    pt: { glab: 'Laboratório de Descobertas', glabd: 'Pegue a lupa e investigue o corpo humano, bichos escondidos, planetas, florestas, a química do bolo e as forças.', gworld: 'Volta ao Mundo', gworldd: 'Passeie pelo mapa-múndi, entre nos países e descubra idiomas, comidas, festas e animais.', title: 'KidsVacation: jogos para mexer o corpo', h1: 'KidsVacation', sub: 'Oi, {name}! Escolha um jogo. Todos funcionam com a câmera, mexendo o corpo!', player: 'Nome do jogador', playerPh: 'opcional', g1: 'Corre, {name}!', g1d: 'Corrida na terra dos dinossauros. Pule, abaixe e ande para os lados.', g2: 'Jacaré das Letras', g2d: 'Pegue os blocos de letras e forme a palavra antes que o jacaré chegue.', g3: 'Robô da Matemática', g3d: 'Dê socos na manopla com o resultado certo e quebre o robô pedaço por pedaço.', g4: 'Chuva de Letras', g4d: 'As letras caem do céu. Encaixe lado a lado, forme palavras e faça elas explodirem.', gdive: 'Mergulho das Letras', gdived: 'Respire fundo, mergulhe, pegue as letras no fundo do mar e fuja do tubarão faminto.', play: 'Jogar', tip: 'Dica: apoie o celular parado e afaste-se até a câmera ver você.' },
-    en: { glab: 'Discovery Lab', glabd: 'Grab the magnifier and investigate the human body, hidden animals, planets, forests, cake chemistry and forces.', gworld: 'Around the World', gworldd: 'Walk across the world map, go into the countries and discover languages, food, festivals and animals.', title: 'KidsVacation: games you play with your body', h1: 'KidsVacation', sub: 'Hi, {name}! Pick a game. They all work with the camera: just move your body!', player: "Player's name", playerPh: 'optional', g1: 'Run, {name}!', g1d: 'A race through dinosaur land. Jump, duck and step side to side.', g2: 'Alligator Letters', g2d: 'Grab the letter blocks and spell the word before the alligator gets you.', g3: 'Math Robot', g3d: 'Punch the gauntlet with the right answer and break the robot piece by piece.', g4: 'Letter Rain', g4d: 'Letters fall from the sky. Line them up, spell words and make them explode.', gdive: 'Letter Dive', gdived: 'Take a deep breath, dive for the letters on the sea floor and dodge the hungry shark.', play: 'Play', tip: 'Tip: stand the phone still and step back until the camera sees you.' }
+    pt: { glab: 'Laboratório de Descobertas', glabd: 'Pegue a lupa e investigue o corpo humano, bichos escondidos, planetas, florestas, a química do bolo e as forças.', gworld: 'Volta ao Mundo', gworldd: 'Passeie pelo mapa-múndi, entre nos países e descubra idiomas, comidas, festas e animais.', title: 'KidsVacation: jogos para mexer o corpo', h1: 'KidsVacation', sub: 'Oi, {name}! Escolha um jogo. Todos funcionam com a câmera, mexendo o corpo!', player: 'Nome do jogador', playerPh: 'opcional', g1: 'Corre, {name}!', g1d: 'Corrida na terra dos dinossauros. Pule, abaixe e ande para os lados.', g2: 'Jacaré das Letras', g2d: 'Pegue os blocos de letras e forme a palavra antes que o jacaré chegue.', g3: 'Robô da Matemática', g3d: 'Dê socos na manopla com o resultado certo e quebre o robô pedaço por pedaço.', g4: 'Chuva de Letras', g4d: 'As letras caem do céu. Encaixe lado a lado, forme palavras e faça elas explodirem.', gdive: 'Mergulho das Letras', gdived: 'Respire fundo, mergulhe, pegue as letras no fundo do mar e fuja do tubarão faminto.', play: 'Jogar', tip: 'Dica: apoie o celular parado e afaste-se até a câmera ver você.', by: 'Quem criou', byRole: 'Product Designer Sênior e Product Manager', byText: 'O KidsVacation é um projeto autoral que junta design, educação e tecnologia para trocar tela parada por movimento.', byNav: 'Contatos de quem criou', byPortfolio: 'Conhecer meu portfólio', byMail: 'E-mail', byCode: 'Código do projeto' },
+    en: { glab: 'Discovery Lab', glabd: 'Grab the magnifier and investigate the human body, hidden animals, planets, forests, cake chemistry and forces.', gworld: 'Around the World', gworldd: 'Walk across the world map, go into the countries and discover languages, food, festivals and animals.', title: 'KidsVacation: games you play with your body', h1: 'KidsVacation', sub: 'Hi, {name}! Pick a game. They all work with the camera: just move your body!', player: "Player's name", playerPh: 'optional', g1: 'Run, {name}!', g1d: 'A race through dinosaur land. Jump, duck and step side to side.', g2: 'Alligator Letters', g2d: 'Grab the letter blocks and spell the word before the alligator gets you.', g3: 'Math Robot', g3d: 'Punch the gauntlet with the right answer and break the robot piece by piece.', g4: 'Letter Rain', g4d: 'Letters fall from the sky. Line them up, spell words and make them explode.', gdive: 'Letter Dive', gdived: 'Take a deep breath, dive for the letters on the sea floor and dodge the hungry shark.', play: 'Play', tip: 'Tip: stand the phone still and step back until the camera sees you.', by: 'Created by', byRole: 'Senior Product Designer and Product Manager', byText: 'KidsVacation is a personal project that brings design, education and technology together to swap sitting at a screen for moving around.', byNav: 'Contact the creator', byPortfolio: 'See my portfolio', byMail: 'Email', byCode: 'Project code' }
   };
   const get = () => { try { return JSON.parse(localStorage.getItem('jogos.lang')) } catch { return null } };
   let lang = new URLSearchParams(location.search).get('lang') || get() || 'pt'; if (lang !== 'en') lang = 'pt';
@@ -190,6 +220,7 @@ footer{text-align:center;margin-top:32px;color:#d8f1c8aa;font-size:15px}
     try { localStorage.setItem('jogos.lang', JSON.stringify(lang)) } catch {}
     document.documentElement.lang = lang === 'en' ? 'en' : 'pt-BR'; document.title = TX[lang].title;
     document.querySelectorAll('[data-i]').forEach(el => { const v = TX[lang][el.dataset.i]; if (v != null) el.textContent = withName(v); }); // a missing key keeps the HTML text instead of blanking it
+    document.querySelectorAll('[data-label]').forEach(el => el.setAttribute('aria-label', TX[lang][el.dataset.label]));
     document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-checked', b.dataset.lang === lang));
     document.querySelectorAll('a.game').forEach(a => a.href = a.getAttribute('href').split('?')[0] + '?lang=' + lang);
   }
