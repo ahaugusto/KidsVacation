@@ -70,9 +70,12 @@ export class VisitView {
     for (const b of this.all()) {
       const over = points.some(p => Math.hypot(p.x - b.x, p.y - b.y) < b.r * 1.15);
       const need = b === this.exitB ? EXIT_DWELL : OPEN_DWELL;
-      b.dwell = over ? b.dwell + dt : Math.max(0, b.dwell - dt * 2);
+      // after a bubble opens it stays quiet until the hand or mouse leaves it,
+      // so a cursor resting on it does not read the fact again and again
+      if (!over) b.latched = false;
+      b.dwell = over && !b.latched ? b.dwell + dt : Math.max(0, b.dwell - dt * 2);
       b.pop = Math.max(0, b.pop - dt * 3);
-      if (b.dwell >= need) { b.dwell = -0.6; b.pop = 1; fired = b; }
+      if (b.dwell >= need) { b.dwell = 0; b.latched = true; b.pop = 1; fired = b; }
     }
     this.stampT = Math.max(0, this.stampT - dt);
     return fired;
