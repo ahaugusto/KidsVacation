@@ -159,7 +159,7 @@ export class MundoGame {
     this.ctx.audio.unlock();
     if (this.journey.scene === 'visit') {
       const b = this.visit?.at(x, y);
-      if (b) { b.pop = 1; b.dwell = -0.6; this.#openBubble(b); }
+      if (b) { b.pop = 1; b.dwell = 0; b.latched = true; this.#openBubble(b); }
       return;
     }
     const e = this.enterBtn;
